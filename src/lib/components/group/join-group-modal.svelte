@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { invalidateAll } from "$app/navigation";
+  import { refreshAll } from "$app/navigation";
   import { page } from "$app/state";
-  import Modal from "$lib/components/modal/modal.svelte";
+  import Modal from "#lib/components/modal/modal.svelte";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -41,7 +41,7 @@
 
       modal.close();
       groupLink = "";
-      invalidateAll();
+      refreshAll();
     } else {
       formState = FormState.Error;
       errorMessage = (await response.json()).message;

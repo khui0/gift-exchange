@@ -1,6 +1,6 @@
-import { db } from "$lib/server/db/index";
-import { swapGroup, swapGroupMember } from "$lib/server/db/schema.js";
-import { error, json } from "@sveltejs/kit";
+import { db } from "#lib/server/db/index.js";
+import { swapGroup, swapGroupMember } from "#lib/server/db/schema.js";
+import { error } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 
 // Join user to group
@@ -25,7 +25,7 @@ export async function POST({ locals, params }) {
   if (group.closed) {
     return error(403, "Group is closed");
   }
-  
+
   await db
     .insert(swapGroupMember)
     .values({
@@ -36,7 +36,7 @@ export async function POST({ locals, params }) {
     })
     .onConflictDoNothing();
 
-  return json({}, { status: 201 });
+  return Response.json({}, { status: 201 });
 }
 
 // Update message
@@ -74,7 +74,7 @@ export async function PATCH({ request, locals, params }) {
       .where(
         and(eq(swapGroupMember.groupId, group.groupId), eq(swapGroupMember.userId, locals.user.id)),
       );
-    return json({}, { status: 201 });
+    return Response.json({}, { status: 201 });
   } catch {
     return error(500);
   }
@@ -120,7 +120,7 @@ export async function DELETE({ request, locals, params }) {
       .where(
         and(eq(swapGroupMember.groupId, group.groupId), eq(swapGroupMember.userId, body.userId)),
       );
-    return json({}, { status: 201 });
+    return Response.json({}, { status: 201 });
   } catch {
     return error(500);
   }

@@ -30,7 +30,7 @@
 <dialog class="modal open:bg-white/50" bind:this={modal} {onclose}>
   <div class="modal-box p-4">
     <form method="dialog">
-      <button class="btn absolute top-3 right-3 btn-square text-xl btn-ghost" aria-label="Close">
+      <button class="btn absolute top-3 right-3 btn-square btn-ghost text-xl" aria-label="Close">
         <TablerX />
       </button>
     </form>

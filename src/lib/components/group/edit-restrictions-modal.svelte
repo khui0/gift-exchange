@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { invalidateAll } from "$app/navigation";
-  import Modal from "$lib/components/modal/modal.svelte";
+  import { refreshAll } from "$app/navigation";
+  import Modal from "#lib/components/modal/modal.svelte";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -60,7 +60,7 @@
       formState = FormState.Success;
 
       modal.close();
-      invalidateAll();
+      refreshAll();
     } else {
       formState = FormState.Error;
       errorMessage = (await response.json()).message;
@@ -73,7 +73,7 @@
     Select which recipients <b>{currentUser?.name}</b> is allowed to be matched with.
   </p>
   <ul class="flex flex-col gap-2">
-    {#each members.filter((user) => user.id !== currentUser?.id) as member}
+    {#each members.filter((user) => user.id !== currentUser?.id) as member (member.id)}
       <li>
         <label class="label grid grid-cols-[1fr_auto] gap-2 text-base-content">
           {member.name}

@@ -1,6 +1,6 @@
-import { db } from "$lib/server/db/index";
-import { swapGroup, swapGroupRestriction } from "$lib/server/db/schema.js";
-import { error, json } from "@sveltejs/kit";
+import { db } from "#lib/server/db/index.js";
+import { swapGroup, swapGroupRestriction } from "#lib/server/db/schema.js";
+import { error } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 
 export async function PUT({ request, locals, params }) {
@@ -57,7 +57,7 @@ export async function PUT({ request, locals, params }) {
             eq(swapGroupRestriction.senderId, body.senderId),
           ),
         );
-      return json({}, { status: 201 });
+      return Response.json({}, { status: 201 });
     } catch {
       return error(500);
     }
@@ -76,7 +76,7 @@ export async function PUT({ request, locals, params }) {
 
       await tx.insert(swapGroupRestriction).values(restrictions).onConflictDoNothing();
     });
-    return json({}, { status: 201 });
+    return Response.json({}, { status: 201 });
   } catch {
     return error(500);
   }

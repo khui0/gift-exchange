@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { APP_NAME } from "$lib/meta";
+  import { APP_NAME } from "#lib/meta.js";
   import "@fontsource-variable/figtree";
   import "../app.css";
-  import Snow from "$lib/components/particles/snow.svelte";
+  import Snow from "#lib/components/particles/snow.svelte";
 
   let { children } = $props();
 </script>
@@ -25,7 +25,7 @@
 
 <style>
   .snow {
-    background-image: url("$lib/assets/snow-cap.png");
+    background-image: url("#lib/assets/snow-cap.png");
     background-size: 200px;
     background-repeat: repeat-x;
   }

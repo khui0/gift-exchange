@@ -1,6 +1,6 @@
-import { db } from "$lib/server/db/index";
-import { swapGroup } from "$lib/server/db/schema.js";
-import { error, json } from "@sveltejs/kit";
+import { db } from "#lib/server/db/index.js";
+import { swapGroup } from "#lib/server/db/schema.js";
+import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 
 // Update group info
@@ -48,7 +48,7 @@ export async function PATCH({ request, locals, params }) {
         description: body.description,
       })
       .where(eq(swapGroup.code, code));
-    return json({}, { status: 201 });
+    return Response.json({}, { status: 201 });
   } catch {
     return error(500);
   }
@@ -79,7 +79,7 @@ export async function DELETE({ locals, params }) {
 
   try {
     await db.delete(swapGroup).where(eq(swapGroup.code, code));
-    return json({}, { status: 201 });
+    return Response.json({}, { status: 201 });
   } catch {
     return error(500);
   }

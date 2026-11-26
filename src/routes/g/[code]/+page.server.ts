@@ -1,11 +1,11 @@
-import { db } from "$lib/server/db/index.js";
+import { db } from "#lib/server/db/index.js";
 import {
   swapGroup,
   swapGroupMatch,
   swapGroupMember,
   swapGroupRestriction,
   user,
-} from "$lib/server/db/schema.js";
+} from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
 import { and, asc, eq, or } from "drizzle-orm";
 

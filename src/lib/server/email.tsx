@@ -1,9 +1,9 @@
-import { env } from "$env/dynamic/private";
-import ResetPassword from "$lib/email//templates/reset-password";
-import ChangeEmail from "$lib/email/templates/change-email";
-import DeleteAccount from "$lib/email/templates/delete-account";
-import GroupNotification from "$lib/email/templates/group-notification";
-import VerifyEmail from "$lib/email/templates/verify-email";
+import * as env from "$app/env/private";
+import ResetPassword from "#lib/email/templates/reset-password.js";
+import ChangeEmail from "#lib/email/templates/change-email.js";
+import DeleteAccount from "#lib/email/templates/delete-account.js";
+import GroupNotification from "#lib/email/templates/group-notification.js";
+import VerifyEmail from "#lib/email/templates/verify-email.js";
 import { render } from "@react-email/render";
 import nodemailer from "nodemailer";
 import pLimit from "p-limit";

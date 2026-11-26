@@ -1,16 +1,16 @@
-import { db } from "$lib/server/db/index";
+import { db } from "#lib/server/db/index.js";
 import {
   swapGroup,
   swapGroupMatch,
   swapGroupMember,
   swapGroupRestriction,
   user,
-} from "$lib/server/db/schema.js";
-import { error, json } from "@sveltejs/kit";
+} from "#lib/server/db/schema.js";
+import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { swap } from "./swap.js";
-import { sendGroupNotification } from "$lib/server/email.js";
-import { APP_URL } from "$env/static/private";
+import { sendGroupNotification } from "#lib/server/email.js";
+import { APP_URL } from "$app/env/private";
 
 export async function POST({ locals, params }) {
   if (!locals.session || !locals.user) {
@@ -96,7 +96,7 @@ export async function POST({ locals, params }) {
       `${APP_URL}/g/${code}`,
     );
 
-    return json({}, { status: 201 });
+    return Response.json({}, { status: 201 });
   } catch {
     return error(500);
   }
@@ -131,7 +131,7 @@ export async function DELETE({ locals, params }) {
         closed: false,
       })
       .where(eq(swapGroup.id, group.groupId));
-    return json({}, { status: 201 });
+    return Response.json({}, { status: 201 });
   } catch {
     return error(500);
   }

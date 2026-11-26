@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { invalidateAll } from "$app/navigation";
-  import Modal from "$lib/components/modal/modal.svelte";
+  import { refreshAll } from "$app/navigation";
+  import Modal from "#lib/components/modal/modal.svelte";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -50,7 +50,7 @@
       formState = FormState.Success;
 
       modal.close();
-      invalidateAll();
+      refreshAll();
     } else {
       formState = FormState.Error;
       errorMessage = (await response.json()).message;
@@ -68,7 +68,7 @@
   >
     {messageValue.length}/250
   </p>
-  <label class="label text-sm select-none text-wrap">
+  <label class="label text-sm text-wrap select-none">
     <input type="checkbox" bind:checked={hiddenValue} class="toggle toggle-sm" />
     Hide message ({#if hiddenValue}
       only visible to your gifter

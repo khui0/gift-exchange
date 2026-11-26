@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { goto } from "$app/navigation";
-  import { authClient } from "$lib/auth-client";
+  import { authClient } from "#lib/auth-client.js";
   import { onMount } from "svelte";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
@@ -17,7 +18,6 @@
 
   let formState = $state(FormState.Idle);
   let errorMessage = $state("");
-  let errorCode = $state("");
 
   let newPassword = $state("");
   let confirmPassword = $state("");
@@ -35,11 +35,10 @@
     if (confirmPassword !== newPassword) {
       formState = FormState.Error;
       errorMessage = "Passwords don't match";
-      errorCode = "";
       return;
     }
 
-    const { data, error } = await authClient.resetPassword({
+    const { error } = await authClient.resetPassword({
       newPassword,
       token,
     });
@@ -47,7 +46,6 @@
     if (error) {
       formState = FormState.Error;
       errorMessage = error.message || "";
-      errorCode = error.code || "";
     } else {
       formState = FormState.Success;
     }
@@ -93,7 +91,7 @@
   <button
     class="btn btn-ghost"
     onclick={() => {
-      goto("/sign-in", { replaceState: true });
+      goto(resolve("/(auth)/sign-in"), { replace: true });
     }}
   >
     Back to sign in

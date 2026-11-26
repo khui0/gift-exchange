@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { invalidateAll } from "$app/navigation";
-  import Modal from "$lib/components/modal/modal.svelte";
+  import { refreshAll } from "$app/navigation";
+  import Modal from "#lib/components/modal/modal.svelte";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -56,7 +56,7 @@
       formState = FormState.Success;
 
       modal.close();
-      invalidateAll();
+      refreshAll();
     } else {
       formState = FormState.Error;
       errorMessage = (await response.json()).message;

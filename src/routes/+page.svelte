@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { authClient } from "$lib/auth-client";
-  import ChangeEmail from "$lib/components/auth/change-email.svelte";
-  import ChangePassword from "$lib/components/auth/change-password.svelte";
-  import ChangeUsername from "$lib/components/auth/change-username.svelte";
-  import CreateGroupModal from "$lib/components/group/create-group-modal.svelte";
-  import JoinGroupModal from "$lib/components/group/join-group-modal.svelte";
-  import Confirm from "$lib/components/modal/confirm.svelte";
-  import Modal from "$lib/components/modal/modal.svelte";
-  import { APP_NAME } from "$lib/meta";
+  import { resolve } from "$app/paths";
+  import { authClient } from "#lib/auth-client.js";
+  import ChangeEmail from "#lib/components/auth/change-email.svelte";
+  import ChangePassword from "#lib/components/auth/change-password.svelte";
+  import ChangeUsername from "#lib/components/auth/change-username.svelte";
+  import CreateGroupModal from "#lib/components/group/create-group-modal.svelte";
+  import JoinGroupModal from "#lib/components/group/join-group-modal.svelte";
+  import Confirm from "#lib/components/modal/confirm.svelte";
+  import Modal from "#lib/components/modal/modal.svelte";
+  import { APP_NAME } from "#lib/meta.js";
   import dayjs from "dayjs";
   import relativeTime from "dayjs/plugin/relativeTime";
   import TablerLock from "~icons/tabler/lock";
@@ -70,16 +71,16 @@
     </p>
   </div>
   <div class="flex gap-2">
-    <a class="btn btn-primary" href="/sign-up">Get Started</a>
-    <a class="btn btn-ghost" href="/sign-in">Sign into existing account</a>
+    <a class="btn btn-primary" href={resolve("/(auth)/sign-up")}>Get Started</a>
+    <a class="btn btn-ghost" href={resolve("/(auth)/sign-in")}>Sign into existing account</a>
   </div>
 {:else}
   <ul class="flex flex-col gap-2">
     {#if data.groups?.length || 0 > 0}
-      {#each data.groups as group}
+      {#each data.groups as group (group.code)}
         <a
           class="flex h-20 flex-col justify-between rounded-field bg-base-200 px-4 py-3"
-          href="/g/{group.code}"
+          href={resolve("/g/[code]", { code: group.code })}
         >
           <div class="grid grid-cols-[1fr_auto] items-start gap-2">
             <div class="flex items-center gap-2 overflow-hidden">

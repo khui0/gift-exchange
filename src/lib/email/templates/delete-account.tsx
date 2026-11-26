@@ -38,7 +38,8 @@ export default function VerifyEmail({ name, url }: { name: string; url: string }
               </Text>
               <Link href={url}>{url}</Link>
               <Text>
-                If you didn't request to delete your account, sign in and change your password immediately.
+                If you didn't request to delete your account, sign in and change your password
+                immediately.
               </Text>
             </Section>
           </Container>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import type { Snippet } from "svelte";
 
   let { children }: { children?: Snippet } = $props();
@@ -11,8 +12,8 @@
       e.preventDefault();
     }}
   >
-    <a href="/" aria-label="swap.ts home"
-      ><enhanced:img src="$lib/assets/icon.png" alt="swap.ts icon" class="mt-4 w-16" /></a
+    <a href={resolve("/")} aria-label="swap.ts home"
+      ><enhanced:img src="#lib/assets/icon.png" alt="swap.ts icon" class="mt-4 w-16" /></a
     >
     {@render children?.()}
   </form>

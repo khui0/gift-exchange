@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { goto, invalidateAll } from "$app/navigation";
-  import { authClient } from "$lib/auth-client";
-  import EditGroupModal from "$lib/components/group/edit-group-modal.svelte";
-  import EditMessageModal from "$lib/components/group/edit-message-modal.svelte";
-  import EditRestrictionsModal from "$lib/components/group/edit-restrictions-modal.svelte";
-  import Confirm from "$lib/components/modal/confirm.svelte";
-  import Modal from "$lib/components/modal/modal.svelte";
-  import { run } from "$lib/components/particles/confetti";
-  import { APP_NAME } from "$lib/meta";
+  import { resolve } from "$app/paths";
+  import { goto, refreshAll } from "$app/navigation";
+  import { authClient } from "#lib/auth-client.js";
+  import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
+  import EditMessageModal from "#lib/components/group/edit-message-modal.svelte";
+  import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
+  import Confirm from "#lib/components/modal/confirm.svelte";
+  import Modal from "#lib/components/modal/modal.svelte";
+  import { run } from "#lib/components/particles/confetti.js";
+  import { APP_NAME } from "#lib/meta.js";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
   import TablerHandStop from "~icons/tabler/hand-stop";
@@ -52,7 +53,7 @@
     });
 
     if (response.ok) {
-      goto("/");
+      goto(resolve("/"));
     }
   }
 
@@ -69,7 +70,7 @@
     });
 
     if (response.ok) {
-      invalidateAll();
+      refreshAll();
     }
   }
 
@@ -89,7 +90,7 @@
     if (response.ok) {
       formState = FormState.Success;
 
-      invalidateAll();
+      refreshAll();
     } else {
       formState = FormState.Error;
       errorMessage = (await response.json()).message;
@@ -104,7 +105,7 @@
     });
 
     if (response.ok) {
-      invalidateAll();
+      refreshAll();
     }
   }
 </script>
@@ -208,7 +209,7 @@
         <button class="btn" onclick={matchModal.show}>View Your Recipient</button>
       {/if}
     </div>
-    {#each data.joined.members as member}
+    {#each data.joined.members as member (member.id)}
       <div class="grid h-20 grid-cols-[1fr_auto] gap-2 rounded-field bg-base-200 px-4 py-3">
         <div class="flex flex-col justify-between overflow-hidden">
           <h2 class="overflow-hidden text-2xl text-ellipsis whitespace-nowrap text-base-content">
@@ -250,7 +251,7 @@
       </div>
     {/each}
   </ul>
-  <a href="/" class="btn mt-2 self-center">{APP_NAME}</a>
+  <a href={resolve("/")} class="btn mt-2 self-center">{APP_NAME}</a>
 
   <EditMessageModal code={data.joined.group.code} bind:this={editMessageModal} />
 
@@ -302,8 +303,15 @@
   <h1>Join {data.name}</h1>
   {#if $session.data === null}
     <div class="flex gap-2">
-      <a class="btn btn-primary" href="/sign-up?code={data.code}">Get Started</a>
-      <a class="btn btn-ghost" href="/sign-in?code={data.code}">Sign into existing account</a>
+      <a
+        class="btn btn-primary"
+        href={resolve(`/(auth)/sign-up?${new URLSearchParams({ code: data.code })}`)}>Get Started</a
+      >
+      <a
+        class="btn btn-ghost"
+        href={resolve(`/(auth)/sign-in?${new URLSearchParams({ code: data.code })}`)}
+        >Sign into existing account</a
+      >
     </div>
   {:else}
     <div class="flex gap-2">
@@ -316,7 +324,7 @@
             });
 
             if (response.ok) {
-              invalidateAll();
+              refreshAll();
             }
           }}
           ><TablerPlus />
@@ -325,7 +333,7 @@
       {:else}
         <button class="btn btn-primary" disabled><TablerLock />Group Closed</button>
       {/if}
-      <a href="/" class="btn">{APP_NAME}</a>
+      <a href={resolve("/")} class="btn">{APP_NAME}</a>
     </div>
   {/if}
 {/if}

@@ -1,5 +1,5 @@
-import { db } from "$lib/server/db/index.js";
-import { swapGroup, swapGroupMember, user } from "$lib/server/db/schema.js";
+import { db } from "#lib/server/db/index.js";
+import { swapGroup, swapGroupMember, user } from "#lib/server/db/schema.js";
 import { desc, eq, or } from "drizzle-orm";
 
 export async function load({ locals }) {

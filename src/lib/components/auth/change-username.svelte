@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { authClient } from "$lib/auth-client";
+  import { authClient } from "#lib/auth-client.js";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -15,7 +15,6 @@
 
   let formState = $state(FormState.Idle);
   let errorMessage = $state("");
-  let errorCode = $state("");
 
   let newName = $state("");
 
@@ -32,7 +31,6 @@
     if (error) {
       formState = FormState.Error;
       errorMessage = error.message || "";
-      errorCode = error.code || "";
     } else {
       formState = FormState.Success;
     }

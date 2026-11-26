@@ -1,6 +1,6 @@
-import { db } from "$lib/server/db/index";
-import { swapGroup, swapGroupMember } from "$lib/server/db/schema.js";
-import { error, json } from "@sveltejs/kit";
+import { db } from "#lib/server/db/index.js";
+import { swapGroup, swapGroupMember } from "#lib/server/db/schema.js";
+import { error } from "@sveltejs/kit";
 import { count, eq } from "drizzle-orm";
 
 // Create new group
@@ -49,7 +49,7 @@ export async function POST({ request, locals }) {
     hiddenMessage: false,
   });
 
-  return json({ code }, { status: 201 });
+  return Response.json({ code }, { status: 201 });
 }
 
 // Source - https://stackoverflow.com/a/1349426

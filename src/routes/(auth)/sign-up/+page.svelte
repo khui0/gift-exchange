@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { goto } from "$app/navigation";
-  import { authClient } from "$lib/auth-client";
-  import { APP_NAME } from "$lib/meta";
+  import { authClient } from "#lib/auth-client.js";
+  import { APP_NAME } from "#lib/meta.js";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -25,7 +26,7 @@
   async function register() {
     const code = new URLSearchParams(window.location.search).get("code");
 
-    const { data, error } = await authClient.signUp.email(
+    await authClient.signUp.email(
       {
         email,
         password,
@@ -34,10 +35,10 @@
         callbackURL: code ? `/g/${code}` : "/",
       },
       {
-        onRequest: (ctx) => {
+        onRequest: () => {
           formState = FormState.Loading;
         },
-        onSuccess: (ctx) => {
+        onSuccess: () => {
           formState = FormState.Success;
         },
         onError: (ctx) => {
@@ -95,7 +96,7 @@
   <button
     class="btn btn-ghost"
     onclick={() => {
-      goto("/sign-in", { replaceState: true });
+      goto(resolve("/(auth)/sign-in"), { replace: true });
     }}
   >
     Already have an account?

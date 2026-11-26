@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { authClient } from "$lib/auth-client";
+  import { authClient } from "#lib/auth-client.js";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -13,7 +13,6 @@
 
   let formState = $state(FormState.Idle);
   let errorMessage = $state("");
-  let errorCode = $state("");
 
   let currentPassword = $state("");
   let newPassword = $state("");
@@ -23,11 +22,10 @@
     if (confirmPassword !== newPassword) {
       formState = FormState.Error;
       errorMessage = "Passwords don't match";
-      errorCode = "";
       return;
     }
 
-    const { data, error } = await authClient.changePassword({
+    const { error } = await authClient.changePassword({
       newPassword,
       currentPassword,
       revokeOtherSessions: true,
@@ -36,7 +34,6 @@
     if (error) {
       formState = FormState.Error;
       errorMessage = error.message || "";
-      errorCode = error.code || "";
     } else {
       formState = FormState.Success;
       currentPassword = "";
