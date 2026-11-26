@@ -1,5 +1,6 @@
 import { building } from "$app/env";
 import { auth } from "#lib/auth.js";
+import { themeName } from "#lib/theme.ts";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import type { Handle } from "@sveltejs/kit/hooks";
 
@@ -13,5 +14,20 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.user = session.user;
   }
 
-  return svelteKitHandler({ event, resolve, auth, building });
+  let theme = event.cookies.get("theme");
+
+  if (!theme || !(theme in themeName)) {
+    theme = "light";
+  }
+
+  return svelteKitHandler({
+    event,
+    auth,
+    building,
+    resolve: (event) =>
+      resolve(event, {
+        transformPageChunk: ({ html }) =>
+          html.replace('data-theme=""', `data-theme="${themeName[theme as "light" | "dark"]}"`),
+      }),
+  });
 };

@@ -1,1 +1,1 @@
-export const APP_NAME = "swap.ts";
+export const APP_NAME = "Gift Exchange";

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
   import { authClient } from "#lib/auth-client.js";
   import ChangeEmail from "#lib/components/auth/change-email.svelte";
   import ChangePassword from "#lib/components/auth/change-password.svelte";
@@ -8,7 +7,9 @@
   import JoinGroupModal from "#lib/components/group/join-group-modal.svelte";
   import Confirm from "#lib/components/modal/confirm.svelte";
   import Modal from "#lib/components/modal/modal.svelte";
+  import ThemeSelector from "#lib/components/theme/theme-selector.svelte";
   import { APP_NAME } from "#lib/meta.js";
+  import { resolve } from "$app/paths";
   import dayjs from "dayjs";
   import relativeTime from "dayjs/plugin/relativeTime";
   import TablerLock from "~icons/tabler/lock";
@@ -122,6 +123,7 @@
     </button>
   </div>
 {/if}
+<ThemeSelector />
 
 <Modal title={$session.data?.user.name || "Account"} bind:this={accountModal}>
   <div class="grid grid-cols-2 gap-2">
