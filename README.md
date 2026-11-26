@@ -12,13 +12,6 @@ General purpose gift exchange matcher
 
 ## Development
 
-Requires Node.js 22.17 or newer. This project uses SvelteKit 3, Svelte 5, Vite 8, and TypeScript 6.
-Configuration lives in `vite.config.ts`; `#lib/*` imports are declared in `package.json`.
-See the [SvelteKit 3 migration guide](https://svelte.dev/docs/kit/migrating-to-sveltekit-3).
-
-Copy `.env.example` to `.env` and fill in the authentication secret and SMTP settings.
-`APP_URL` is included at build time. Set it to the public URL for production builds.
-
 Install dependencies
 
 ```bash
@@ -46,7 +39,3 @@ npm run check
 npm run lint
 npm audit
 ```
-
-The scoped `@esbuild-kit/core-utils` override in `package.json` updates the vulnerable esbuild
-dependency still shipped by Drizzle Kit. Remove it when Drizzle Kit drops the legacy loader or
-updates that dependency.

@@ -75,5 +75,10 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.28.2"
     }
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "fsevents": true,
+    "@tsparticles/engine": true
   }
 }
