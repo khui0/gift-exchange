@@ -1,0 +1,30 @@
+<script lang="ts">
+  import { authClient } from "#lib/auth-client.ts";
+  import ChangeEmail from "#lib/components/auth/change-email.svelte";
+  import ChangePassword from "#lib/components/auth/change-password.svelte";
+  import ChangeUsername from "#lib/components/auth/change-username.svelte";
+  import Confirm from "#lib/components/modal/confirm.svelte";
+
+  let confirm = <Confirm>$state();
+</script>
+
+<h2 class="mt-5">Account Details</h2>
+<ChangeUsername />
+<ChangeEmail />
+<h2 class="mt-5">Security</h2>
+<ChangePassword />
+<h2 class="mt-5">Danger Zone</h2>
+<button class="btn btn-error" onclick={confirm.prompt}>Delete Account</button>
+
+<Confirm
+  bind:this={confirm}
+  title="Delete account?"
+  body="You will be removed from all your groups"
+  action="Send Confirmation"
+  destructive
+  onaccept={async () => {
+    await authClient.deleteUser({
+      callbackURL: "/goodbye",
+    });
+  }}
+/>

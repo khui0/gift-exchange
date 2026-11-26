@@ -5,16 +5,16 @@
   --color-info: oklch(70% 0.165 254.624);
   --color-info-content: oklch(28% 0.091 267.935);
   --color-success: #28c840;
-  --color-success-content: #296117;
+  --color-success-content: #daffdf;
   --color-warning: #febc2e;
-  --color-warning-content: #8f591d;
+  --color-warning-content: #fff7e5;
   --color-error: #ff5f57;
-  --color-error-content: #8c1a11;
+  --color-error-content: #ffe9e8;
   --radius-selector: 0.25rem;
   --radius-field: 0.25rem;
   --radius-box: 0.5rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.25rem;
+  --size-selector: 0.1875rem;
+  --size-field: 0.1875rem;
   --border: 0.5px;
   --depth: 0;
   --noise: 0;
@@ -78,18 +78,26 @@
     font-family: "Figtree Variable", sans-serif;
   }
 
-  /* h1,
+  h1 {
+    @apply text-2xl;
+  }
+
+  h2 {
+    @apply text-xl;
+  }
+
+  h3 {
+    @apply text-lg;
+  }
+
+  h1,
   h2,
   h3,
   h4,
   h5,
   h6,
   .font-header {
-    font-family: "Fraunces Variable", serif;
-  } */
-
-  body {
-    @apply text-sm;
+    @apply font-semibold;
   }
 
   ::selection {

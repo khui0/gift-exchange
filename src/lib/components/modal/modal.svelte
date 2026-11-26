@@ -14,20 +14,27 @@
     children: Snippet;
   } = $props();
 
-  let modal: HTMLDialogElement;
+  let modal: HTMLDialogElement | undefined;
+
+  function attachModal(element: HTMLDialogElement) {
+    modal = element;
+
+    return () => {
+      modal = undefined;
+    };
+  }
 
   export const show = () => {
     onshow?.();
-    modal.showModal();
+    modal?.showModal();
   };
 
   export const close = () => {
-    onclose?.();
-    modal.close();
+    modal?.close();
   };
 </script>
 
-<dialog class="modal open:bg-white/50" bind:this={modal} {onclose}>
+<dialog class="modal open:bg-base-100/50" {@attach attachModal} {onclose}>
   <div class="modal-box p-4">
     <form method="dialog">
       <button class="btn absolute top-3 right-3 btn-square btn-ghost text-xl" aria-label="Close">
