@@ -1,5 +1,6 @@
 <script lang="ts">
   import FormField from "#lib/components/form/form-field.svelte";
+  import PatternSelector from "#lib/components/ui/pattern-selector.svelte";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
@@ -18,6 +19,7 @@
 
   let groupName = $state("");
   let groupDescription = $state("");
+  let groupBanner = $state(1);
 
   async function createGroup(e: Event) {
     e.preventDefault();
@@ -61,7 +63,9 @@
     bind:value={groupDescription}
   />
 </FormField>
-
+<FormField title="Banner" description="Select a pattern or image" disableclick>
+  <PatternSelector bind:value={groupBanner} />
+</FormField>
 {#if formState !== FormState.Idle}
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
