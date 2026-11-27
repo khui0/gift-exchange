@@ -157,6 +157,14 @@
 {:else}
   <GroupBanner name={data.joined.group.name} description={data.joined.group.description} />
   <div class="mt-2 flex flex-wrap gap-2">
+    <button
+      class="btn"
+      onclick={() => {
+        navigator.clipboard.writeText(data.joined.group.code);
+      }}
+    >
+      Copy Group Code
+    </button>
     {#if data.joined.isOwner}
       {#if !data.joined.group.closed}
         <button class="btn btn-accent" onclick={generateMatchesConfirm.prompt}>
