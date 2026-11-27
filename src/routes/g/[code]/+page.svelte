@@ -161,41 +161,45 @@
     description={data.joined.group.description}
     pattern={data.joined.group.pattern || 1}
   />
-  <div class="mt-2 flex flex-wrap gap-2">
-    <button
-      class="btn"
-      onclick={() => {
-        navigator.clipboard.writeText(data.joined.group.code);
-      }}
-    >
-      Copy Group Code
-    </button>
-    {#if data.joined.isOwner}
-      {#if !data.joined.group.closed}
-        <button class="btn btn-accent" onclick={generateMatchesConfirm.prompt}>
-          Generate Matches
-        </button>
-      {:else}
-        <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
-      {/if}
+  <div class="mt-2 flex flex-wrap justify-between gap-2">
+    <div class="flex flex-wrap gap-2">
       <button
         class="btn"
         onclick={() => {
-          editGroupModal.show(
-            data.joined.group.name,
-            data.joined.group.description,
-            data.joined.group.pattern || 1,
-          );
+          navigator.clipboard.writeText(data.joined.group.code);
         }}
       >
-        Edit Group Details
+        Copy Group Code
       </button>
-      <button class="btn" onclick={deleteGroupConfirm.prompt}>Delete Group</button>
-    {:else}
-      <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
-    {/if}
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {#if data.joined.isOwner}
+        {#if !data.joined.group.closed}
+          <button class="btn btn-accent" onclick={generateMatchesConfirm.prompt}>
+            Generate Matches
+          </button>
+        {:else}
+          <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
+        {/if}
+        <button
+          class="btn"
+          onclick={() => {
+            editGroupModal.show(
+              data.joined.group.name,
+              data.joined.group.description,
+              data.joined.group.pattern || 1,
+            );
+          }}
+        >
+          Edit Group Details
+        </button>
+        <button class="btn" onclick={deleteGroupConfirm.prompt}>Delete Group</button>
+      {:else}
+        <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
+      {/if}
+    </div>
   </div>
-  <h2 class="mt-5">Status</h2>
+  <h2 class="mt-5">Details</h2>
   <section class="mt-3 *:mb-3">
     {#if data.joined.isOwner}
       {#if formState === FormState.Error}
