@@ -16,13 +16,13 @@
   let formState = $state(FormState.Idle);
   let errorMessage = $state("");
 
-  let groupLink = $state("");
+  let textField = $state("");
 
   async function joinGroup(e: Event) {
     e.preventDefault();
 
     const pattern = /.*\/g\/([A-Za-z0-9]{7})/;
-    const code = groupLink.match(pattern)?.[1] || groupLink;
+    const code = textField.match(pattern)?.[1] || textField;
 
     const response = await fetch(`/api/group/${code}`, {
       method: "GET",
@@ -30,6 +30,9 @@
 
     if (response.ok) {
       const group = (await response.json()) as GroupRecord;
+
+      textField = "";
+
       goto(resolve("/g/[code]", { code: group.code }));
     } else {
       formState = FormState.Error;
@@ -45,7 +48,7 @@
     joinGroup(e);
   }}
 >
-  <input type="text" class="input w-full" placeholder="Group code" bind:value={groupLink} />
+  <input type="text" class="input w-full" placeholder="Group code" bind:value={textField} />
   {#if formState !== FormState.Idle}
     <p class="text-sm">
       {#if formState === FormState.Error}

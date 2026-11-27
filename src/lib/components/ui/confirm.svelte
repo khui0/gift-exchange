@@ -26,16 +26,16 @@
 
 <Modal {title} bind:this={modal} onclose={onreject}>
   <p class="text-sm text-base-content/80">{body}</p>
-  <form method="dialog" class="my-1 flex gap-2">
-    <button class="btn flex-1">Cancel</button>
+  {#snippet buttons()}
+    <button class="btn">Cancel</button>
     <button
       class={{
-        "btn flex-1": true,
+        btn: true,
         "btn-error": destructive,
       }}
       onclick={onaccept}
     >
       {action}
     </button>
-  </form>
+  {/snippet}
 </Modal>

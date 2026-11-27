@@ -7,11 +7,13 @@
     onshow,
     onclose,
     children,
+    buttons,
   }: {
     title?: string;
     onshow?: () => void;
     onclose?: () => void;
     children: Snippet;
+    buttons?: Snippet;
   } = $props();
 
   let modal: HTMLDialogElement | undefined;
@@ -35,15 +37,20 @@
 </script>
 
 <dialog class="modal open:bg-base-100/50" {@attach attachModal} {onclose}>
-  <div class="modal-box p-4 border">
+  <div class="modal-box border p-4">
     <form method="dialog">
-      <button class="btn absolute top-3 right-3 btn-square btn-ghost text-xl" aria-label="Close">
+      <button class="btn absolute top-4 right-4 btn-square btn-ghost text-lg" aria-label="Close">
         <TablerX />
       </button>
     </form>
-    <div class="mx-1 flex flex-col gap-2">
+    <div class="flex flex-col gap-2">
       <h2 class="mr-12">{title}</h2>
       {@render children()}
+      {#if buttons}
+        <form method="dialog" class="mt-1 flex gap-2 *:flex-1">
+          {@render buttons()}
+        </form>
+      {/if}
     </div>
   </div>
   <form method="dialog" class="modal-backdrop">

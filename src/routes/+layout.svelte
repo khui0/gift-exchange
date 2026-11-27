@@ -33,12 +33,12 @@
       <enhanced:img src="#lib/assets/icon.png" alt="{APP_NAME} icon" class="h-6 w-auto" />
       <h1 class="leading-0">{APP_NAME}</h1>
     </a>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex items-center gap-2">
       {#if $session.data === null}
         <a class="btn btn-accent" href={resolve("/(auth)/register")}>Create Account</a>
         <a class="btn" href={resolve("/(auth)/login")}>Sign In</a>
       {:else}
-        <Dropdown accent align="end">
+        <Dropdown accent align="start">
           <TablerPlus />
           Join Group
           {#snippet body()}
