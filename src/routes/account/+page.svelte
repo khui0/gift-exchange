@@ -3,7 +3,7 @@
   import ChangeEmail from "#lib/components/auth/change-email.svelte";
   import ChangePassword from "#lib/components/auth/change-password.svelte";
   import ChangeUsername from "#lib/components/auth/change-username.svelte";
-  import Confirm from "#lib/components/modal/confirm.svelte";
+  import Confirm from "#lib/components/ui/confirm.svelte";
 
   let confirm = <Confirm>$state();
 </script>

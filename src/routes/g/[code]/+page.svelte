@@ -1,22 +1,17 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
-  import { goto, refreshAll } from "$app/navigation";
   import { authClient } from "#lib/auth-client.js";
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import EditMessageModal from "#lib/components/group/edit-message-modal.svelte";
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
-  import Confirm from "#lib/components/modal/confirm.svelte";
-  import Modal from "#lib/components/modal/modal.svelte";
+  import Confirm from "#lib/components/ui/confirm.svelte";
+  import GroupBanner from "#lib/components/ui/group-banner.svelte";
+  import Modal from "#lib/components/ui/modal.svelte";
+  import UserCard from "#lib/components/ui/user-card.svelte";
   import { APP_NAME } from "#lib/meta.js";
+  import { goto, refreshAll } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
-  import TablerHandStop from "~icons/tabler/hand-stop";
-  import TablerLock from "~icons/tabler/lock";
-  import TablerMessage from "~icons/tabler/message";
-  import TablerPencil from "~icons/tabler/pencil";
-  import TablerPlus from "~icons/tabler/plus";
-  import TablerTrash from "~icons/tabler/trash";
-  import TablerUserX from "~icons/tabler/user-x";
   import type { PageProps } from "./$types";
 
   const FormState = {
@@ -111,32 +106,124 @@
 
 <svelte:head>
   <title>
-    {data.joined ? `${data.joined.group.name} — ${APP_NAME}` : `Join ${data.name} on ${APP_NAME}`}
+    {data.joined ? `${data.joined.group.name} - ${APP_NAME}` : `Join ${data.name} on ${APP_NAME}`}
   </title>
   <meta
     property="og:title"
     content={data.joined
-      ? `${data.joined.group.name} — ${APP_NAME}`
+      ? `${data.joined.group.name} - ${APP_NAME}`
       : `Join ${data.name} on ${APP_NAME}`}
   />
 </svelte:head>
 
-{#if data.joined}
-  <div class="flex justify-between">
-    <div class="flex flex-col">
-      <div class="flex items-center gap-2">
-        <h1>
-          {data.joined.group.name.substring(0, 100)}
-          {#if data.joined.group.closed}
-            <span class="inline-flex text-2xl"><TablerLock /></span>
-          {/if}
-        </h1>
+{#if !data.joined}
+  <GroupBanner name={data.name} />
+  <div class="mt-5 flex flex-col items-center gap-5 text-center">
+    {#if $session.data === null}
+      <p>Create a {APP_NAME} account to join this group</p>
+      <div class="flex gap-2">
+        <a
+          class="btn btn-accent"
+          href={resolve(`/(auth)/register?${new URLSearchParams({ code: data.code })}`)}
+        >
+          Get Started
+        </a>
+        <a
+          class="btn btn-ghost"
+          href={resolve(`/(auth)/login?${new URLSearchParams({ code: data.code })}`)}
+        >
+          Sign into existing account
+        </a>
       </div>
-      <p>{data.joined.group.description.substring(0, 250)}</p>
-    </div>
-    <div class="flex shrink-0 gap-2">
+    {:else if !data.closed}
+      <p>This group is open! Join before matches are picked</p>
       <button
-        class="btn max-sm:btn-circle"
+        class="btn btn-accent"
+        onclick={async () => {
+          const response = await fetch(`/api/group/${data.code}/user`, {
+            method: "POST",
+          });
+          if (response.ok) {
+            refreshAll();
+          }
+        }}
+      >
+        Join Group
+      </button>
+    {:else}
+      <button class="btn" disabled>Group Closed</button>
+    {/if}
+  </div>
+{:else}
+  <GroupBanner name={data.joined.group.name} description={data.joined.group.description} />
+  <div class="mt-2 flex flex-wrap gap-2">
+    {#if data.joined.isOwner}
+      {#if !data.joined.group.closed}
+        <button class="btn btn-accent" onclick={generateMatchesConfirm.prompt}>
+          Generate Matches
+        </button>
+      {:else}
+        <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
+      {/if}
+      <button
+        class="btn"
+        onclick={() => {
+          editGroupModal.show(data.joined.group.name, data.joined.group.description);
+        }}
+      >
+        Edit Group Details
+      </button>
+      <button class="btn" onclick={deleteGroupConfirm.prompt}>Delete Group</button>
+    {:else}
+      <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
+    {/if}
+  </div>
+  <h2 class="mt-5">Status</h2>
+  {#if data.joined.isOwner}
+    {#if formState !== FormState.Idle}
+      <p class="mt-3 inline-flex items-center gap-2">
+        {#if formState === FormState.Error}
+          <span class="text-error">
+            <TablerExclamationCircleFilled />
+          </span>
+          {errorMessage}
+        {:else if formState === FormState.Success}
+          <span class="text-success">
+            <TablerCircleCheckFilled />
+          </span>
+          Generated matches. Emails have been sent to all members.
+        {/if}
+      </p>
+    {/if}
+  {/if}
+  <section class="mt-3 *:mb-3">
+    {#if !data.joined.group.closed}
+      <p>
+        {#if !data.joined.isOwner}
+          Matches haven't been picked yet! We'll send you an email when you receive your match.
+        {:else}
+          This group is currently joinable. Once you generate matches, this group will become
+          closed.
+        {/if}
+      </p>
+      <p>
+        Consider changing your message in the meantime. This can be shown to everyone or just your
+        recipient.
+      </p>
+    {:else}
+      <p>Matches have been generated!</p>
+      <button class="btn btn-accent" onclick={matchModal.show}>View Your Recipient</button>
+    {/if}
+  </section>
+  <h2 class="mt-5">Yourself</h2>
+  <ul class="mt-3">
+    <UserCard
+      name={$session.data?.user.name || ""}
+      message={data.joined.members.find((m) => m.id === $session.data?.user.id)?.message ||
+        "No message"}
+    >
+      <button
+        class="btn"
         onclick={() => {
           editMessageModal.show(
             data.joined.self.message || "",
@@ -144,110 +231,38 @@
           );
         }}
       >
-        <TablerMessage />
-        <span class="max-sm:hidden">Edit Message</span>
+        Edit Message
       </button>
-      {#if data.joined.isOwner}
-        <button
-          aria-label="Edit group"
-          class="btn btn-circle"
-          onclick={() => {
-            editGroupModal.show(data.joined.group.name, data.joined.group.description);
-          }}
-        >
-          <TablerPencil />
-        </button>
-        <button
-          aria-label="Delete group"
-          class="btn btn-circle"
-          onclick={deleteGroupConfirm.prompt}
-        >
-          <TablerTrash />
-        </button>
-      {:else}
-        <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
-      {/if}
-    </div>
-  </div>
-  <ul class="flex flex-col gap-2">
-    {#if data.joined.isOwner}
-      <div class="flex min-h-20 flex-col items-center justify-center gap-2 container-dotted p-4">
-        {#if !data.joined.group.closed}
-          <button class="btn" onclick={generateMatchesConfirm.prompt}>Generate Matches</button>
-        {:else}
-          <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
+    </UserCard>
+  </ul>
+  <h2 class="mt-5">Group members</h2>
+  <ul class="mt-3 flex flex-col gap-2">
+    {#each data.joined.members.filter((m) => m.id !== $session.data?.user.id) as member (member.id)}
+      <UserCard
+        name={member.name}
+        message={member.hiddenMessage ? "(Hidden)" : member.message || "No message"}
+      >
+        {#if data.joined.isOwner}
+          <button
+            class="btn max-sm:btn-circle"
+            onclick={() => {
+              editRestrictionsModal.show(member);
+            }}
+          >
+            Edit Restrictions
+          </button>
+          <button
+            class="btn"
+            disabled={data.joined.self.id === member.id}
+            onclick={() => {
+              currentUserIdToRemove = member;
+              deleteUserConfirm.prompt();
+            }}
+          >
+            Kick
+          </button>
         {/if}
-        {#if formState !== FormState.Idle}
-          <p class="text-sm font-medium text-base-content/80">
-            {#if formState === FormState.Error}
-              <span class="text-lg text-error">
-                <TablerExclamationCircleFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
-              </span>
-              {errorMessage}
-            {:else if formState === FormState.Success}
-              <span class="text-lg text-success">
-                <TablerCircleCheckFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
-              </span>
-              Generated matches. Emails have been sent to all members.
-            {/if}
-          </p>
-        {/if}
-      </div>
-    {/if}
-    <div class="flex min-h-20 items-center justify-center container-dotted px-4 py-3">
-      {#if !data.joined.group.closed}
-        <p class="text-sm font-medium text-base-content/50">
-          {#if !data.joined.isOwner}
-            Matches haven't been picked yet! We'll send you an email when you receive your match.
-          {:else}
-            Matches haven't been picked yet! This group is currently joinable. Once you generate
-            matches, this group will become closed.
-          {/if}
-        </p>
-      {:else}
-        <button class="btn" onclick={matchModal.show}>View Your Recipient</button>
-      {/if}
-    </div>
-    {#each data.joined.members as member (member.id)}
-      <div class="grid h-20 grid-cols-[1fr_auto] gap-2 rounded-field bg-base-200 px-4 py-3">
-        <div class="flex flex-col justify-between overflow-hidden">
-          <h2 class="overflow-hidden text-2xl text-ellipsis whitespace-nowrap text-base-content">
-            {member.name}
-          </h2>
-          <p class="overflow-hidden text-sm text-ellipsis whitespace-nowrap text-base-content/80">
-            {#if member.id === $session.data?.user.id}
-              {data.joined.self.message || "No message"}{data.joined.self.hiddenMessage
-                ? " (Hidden)"
-                : ""}
-            {:else}
-              {member.hiddenMessage ? "(Hidden)" : member.message || "No message"}
-            {/if}
-          </p>
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          {#if data.joined.isOwner}
-            <button
-              class="btn max-sm:btn-circle"
-              onclick={() => {
-                editRestrictionsModal.show(member);
-              }}
-            >
-              <TablerHandStop />
-              <span class="max-sm:hidden">Edit Restrictions</span>
-            </button>
-            <button
-              class="btn btn-circle btn-ghost"
-              disabled={data.joined.self.id === member.id}
-              onclick={() => {
-                currentUserIdToRemove = member;
-                deleteUserConfirm.prompt();
-              }}
-            >
-              <TablerUserX />
-            </button>
-          {/if}
-        </div>
-      </div>
+      </UserCard>
     {/each}
   </ul>
 
@@ -294,44 +309,6 @@
       </p>
     {/if}
   </Modal>
-{:else}
-  <h1>Join {data.name}</h1>
-  {#if $session.data === null}
-    <div class="flex gap-2">
-      <a
-        class="btn btn-primary"
-        href={resolve(`/(auth)/register?${new URLSearchParams({ code: data.code })}`)}
-        >Get Started</a
-      >
-      <a
-        class="btn btn-ghost"
-        href={resolve(`/(auth)/login?${new URLSearchParams({ code: data.code })}`)}
-        >Sign into existing account</a
-      >
-    </div>
-  {:else}
-    <div class="flex gap-2">
-      {#if !data.closed}
-        <button
-          class="btn btn-primary"
-          onclick={async () => {
-            const response = await fetch(`/api/group/${data.code}/user`, {
-              method: "POST",
-            });
-
-            if (response.ok) {
-              refreshAll();
-            }
-          }}
-          ><TablerPlus />
-          Join Group
-        </button>
-      {:else}
-        <button class="btn btn-primary" disabled><TablerLock />Group Closed</button>
-      {/if}
-      <a href={resolve("/")} class="btn">{APP_NAME}</a>
-    </div>
-  {/if}
 {/if}
 
 <Confirm

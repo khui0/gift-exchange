@@ -4,9 +4,12 @@
   import { APP_NAME } from "#lib/meta.js";
   import { resolve } from "$app/paths";
   import "@fontsource-variable/figtree";
-  import TablerPencil from "~icons/tabler/pencil";
+  import dayjs from "dayjs";
+  import relativeTime from "dayjs/plugin/relativeTime";
   import TablerPlus from "~icons/tabler/plus";
   import "../app.css";
+
+  dayjs.extend(relativeTime);
 
   let { children } = $props();
 
@@ -22,7 +25,7 @@
   <meta property="og:site_name" content={APP_NAME} />
 </svelte:head>
 
-<div class="mx-auto flex min-h-full w-full max-w-5xl flex-col gap-2 rounded-box bg-base-100 p-4">
+<div class="mx-auto flex min-h-full w-full max-w-5xl flex-col bg-base-100 p-4">
   <header class="mb-5 flex flex-wrap items-center justify-between gap-5">
     <a class="flex items-center gap-2" href={resolve("/")}>
       <enhanced:img src="#lib/assets/icon.png" alt="{APP_NAME} icon" class="h-6 w-auto" />
@@ -33,14 +36,22 @@
         <a class="btn btn-accent" href={resolve("/(auth)/register")}>Create Account</a>
         <a class="btn" href={resolve("/(auth)/login")}>Sign In</a>
       {:else}
-        <button class="btn btn-accent">
-          <TablerPlus />
-          Join Group
-        </button>
-        <button class="btn">
-          <TablerPencil />
-          Create Group
-        </button>
+        <div class="dropdown dropdown-end ml-2">
+          <div tabindex="0" role="button" class="btn btn-accent">
+            <TablerPlus />
+            Join Group
+          </div>
+          <div
+            tabindex="0"
+            role="menu"
+            class="dropdown-content card z-1 w-64 bg-base-100 shadow-md card-sm"
+          >
+            <div class="card-body flex flex-col">
+              <AccountDropdownBody />
+            </div>
+          </div>
+        </div>
+        <button class="btn"> Create Group </button>
         <!-- Account dropdown -->
         <div class="dropdown dropdown-end ml-2">
           <div tabindex="0" role="button" class="btn btn-ghost">

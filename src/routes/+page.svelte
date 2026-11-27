@@ -1,16 +1,12 @@
 <script lang="ts">
-  import { authClient } from "#lib/auth-client.js";
+  import GroupCard from "#lib/components/ui/group-card.svelte";
   import { APP_NAME } from "#lib/meta.js";
-  import { resolve } from "$app/paths";
-  import dayjs from "dayjs";
-  import relativeTime from "dayjs/plugin/relativeTime";
-  import TablerLock from "~icons/tabler/lock";
   import type { PageProps } from "./$types";
-  dayjs.extend(relativeTime);
+  // import { authClient } from "#lib/auth-client.js";
 
   let { data }: PageProps = $props();
 
-  const session = authClient.useSession();
+  // const session = authClient.useSession();
 </script>
 
 <svelte:head>
@@ -18,41 +14,29 @@
   <meta property="og:title" content={APP_NAME} />
 </svelte:head>
 
-{#if $session.data === null}{:else}
-  <ul class="flex flex-col gap-2">
-    {#if data.groups?.length || 0 > 0}
-      {#each data.groups as group (group.code)}
-        <a
-          class="flex h-20 flex-col justify-between rounded-field bg-base-200 px-4 py-3"
-          href={resolve("/g/[code]", { code: group.code })}
-        >
-          <div class="grid grid-cols-[1fr_auto] items-start gap-2">
-            <div class="flex items-center gap-2 overflow-hidden">
-              <h2
-                class="overflow-hidden text-2xl text-ellipsis whitespace-nowrap text-base-content"
-              >
-                {group.name}
-              </h2>
-              {#if group.closed}
-                <span class="inline-flex text-xl"><TablerLock /></span>
-              {/if}
-            </div>
-            <p class="container-badge shrink-0">
-              Updated {dayjs(group.updatedAt).from(dayjs())}
-            </p>
-          </div>
-          <div class="grid grid-cols-[1fr_auto] gap-2 text-base-content/80">
-            <p class="overflow-hidden text-sm text-ellipsis whitespace-nowrap">
-              {group.description}
-            </p>
-            <p class="overflow-hidden text-sm text-ellipsis whitespace-nowrap">{group.owner}</p>
-          </div>
-        </a>
-      {/each}
-    {:else}
-      <div class="flex h-20 items-center justify-center container-dotted p-4">
-        <p class="text-sm font-medium text-base-content/50">You aren't in any groups</p>
-      </div>
-    {/if}
+<h2 class="mt-5">Open groups you're in</h2>
+<p class="text-sm text-base-content/50">
+  People can still join these groups. Matches have not yet been picked
+</p>
+<ul class="mt-5 flex flex-col gap-2">
+  {#if data.groups?.some((g) => !g.closed)}
+    {#each data.groups?.filter((g) => !g.closed) as group (group.code)}
+      <GroupCard {group} />
+    {/each}
+  {:else}
+    <div class="flex h-14 items-center justify-center container-dotted p-4 text-center">
+      <p class="text-sm text-base-content/50">
+        No open groups... create a group or join an existing one
+      </p>
+    </div>
+  {/if}
+</ul>
+{#if data.groups?.some((g) => g.closed)}
+  <h2 class="mt-5">Closed groups</h2>
+  <p class="text-sm text-base-content/50">Matches have already been picked. Joining is disabled</p>
+  <ul class="mt-5 flex flex-col gap-2">
+    {#each data.groups?.filter((g) => g.closed) as group (group.code)}
+      <GroupCard {group} />
+    {/each}
   </ul>
 {/if}

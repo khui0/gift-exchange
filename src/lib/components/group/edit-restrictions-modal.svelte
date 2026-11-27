@@ -1,6 +1,6 @@
 <script lang="ts">
   import { refreshAll } from "$app/navigation";
-  import Modal from "#lib/components/modal/modal.svelte";
+  import Modal from "#lib/components/ui/modal.svelte";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
