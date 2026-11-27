@@ -50,12 +50,16 @@
 <FormField
   title="Name*"
   description="Give your group a name. For example, 'Lion Dancing Club Secret Santa'"
+  length={groupName.length}
+  maxLength={100}
 >
   <input type="text" class="input w-full" placeholder="Name your group" bind:value={groupName} />
 </FormField>
 <FormField
   title="Description*"
   description="What will this group be used for? Maybe add details about the event. This is only visible to people who have joined the group"
+  length={groupDescription.length}
+  maxLength={250}
 >
   <input
     type="text"
