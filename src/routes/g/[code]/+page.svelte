@@ -250,7 +250,6 @@
       </div>
     {/each}
   </ul>
-  <a href={resolve("/")} class="btn mt-2 self-center">{APP_NAME}</a>
 
   <EditMessageModal code={data.joined.group.code} bind:this={editMessageModal} />
 
