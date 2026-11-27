@@ -12,10 +12,10 @@
   } = $props();
 </script>
 
-<label class="mt-3 flex w-full flex-col gap-1">
-  <span class="mb-1 font-semibold">{title}</span>
+<label class="mt-3 flex w-full flex-col gap-2">
+  <span class="font-semibold">{title}</span>
   {@render children?.()}
-  {#if description}
-    <p class="text-sm text-base-content/50">{description}</p>
-  {/if}
 </label>
+{#if description}
+  <p class="mt-1 text-sm text-base-content/50">{description}</p>
+{/if}
