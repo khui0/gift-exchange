@@ -35,7 +35,7 @@
 </script>
 
 <dialog class="modal open:bg-base-100/50" {@attach attachModal} {onclose}>
-  <div class="modal-box p-4">
+  <div class="modal-box p-4 border">
     <form method="dialog">
       <button class="btn absolute top-3 right-3 btn-square btn-ghost text-xl" aria-label="Close">
         <TablerX />

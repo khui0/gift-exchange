@@ -9,6 +9,7 @@
   import TablerPlus from "~icons/tabler/plus";
   import "../app.css";
   import Dropdown from "#lib/components/ui/dropdown.svelte";
+  import JoinDropdownBody from "#lib/components/group/join-dropdown-body.svelte";
 
   dayjs.extend(relativeTime);
 
@@ -41,10 +42,10 @@
           <TablerPlus />
           Join Group
           {#snippet body()}
-            <AccountDropdownBody />
+            <JoinDropdownBody />
           {/snippet}
         </Dropdown>
-        <button class="btn"> Create Group </button>
+        <a class="btn" href={resolve("/create")}>Create Group</a>
         <!-- Account dropdown -->
         <Dropdown ghost align="end">
           {$session.data?.user.name || "Account"}

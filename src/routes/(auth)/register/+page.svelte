@@ -86,12 +86,12 @@
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
       <span class="text-lg text-error">
-        <TablerExclamationCircleFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
+        <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
       </span>
       {errorMessage}
     {:else if formState === FormState.Success}
       <span class="text-lg text-success">
-        <TablerCircleCheckFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
+        <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
       </span>
       Check your inbox to verify your email
     {/if}

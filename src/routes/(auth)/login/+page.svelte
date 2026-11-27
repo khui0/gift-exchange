@@ -87,7 +87,7 @@
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if errorCode === "EMAIL_NOT_VERIFIED"}
       <span class="text-lg text-warning">
-        <TablerAlertTriangleFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
+        <TablerAlertTriangleFilled class="inline h-[1em] w-[1em] align-middle" />
       </span>
       Pending email verification.
       {#if sentVerify}
@@ -98,12 +98,12 @@
     {:else if errorCode === "INVALID_EMAIL_OR_PASSWORD"}
       {#if sentReset}
         <span class="text-lg text-success">
-          <TablerCircleCheckFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
+          <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
         </span>
         If an account with this email exists, an email has been sent.
       {:else}
         <span class="text-lg text-error">
-          <TablerExclamationCircleFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
+          <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
         </span>
         {errorMessage}
         <button type="button" class="btn btn-xs" onclick={requestPasswordReset}>
@@ -112,7 +112,7 @@
       {/if}
     {:else}
       <span class="text-lg text-error">
-        <TablerExclamationCircleFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
+        <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
       </span>
       {errorMessage}
     {/if}

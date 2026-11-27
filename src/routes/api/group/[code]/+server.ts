@@ -3,6 +3,22 @@ import { swapGroup } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 
+export async function GET({ locals, params }) {
+  if (!locals.session || !locals.user) {
+    return error(401, "Unauthorized");
+  }
+
+  const code = params.code;
+
+  const group = (await db.select().from(swapGroup).where(eq(swapGroup.code, code)))[0];
+
+  if (!group) {
+    return error(400, "Group does not exist");
+  }
+
+  return Response.json(group, { status: 200 });
+}
+
 // Update group info
 export async function PATCH({ request, locals, params }) {
   if (!locals.session || !locals.user) {
