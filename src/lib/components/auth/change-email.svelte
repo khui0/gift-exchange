@@ -2,6 +2,7 @@
   import { authClient } from "#lib/auth-client.js";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
+  import FormField from "../form/form-field.svelte";
 
   const FormState = {
     Idle: 0,
@@ -38,13 +39,15 @@
   }
 </script>
 
-<input
-  type="email"
-  autocomplete="email"
-  class="input w-full"
-  placeholder="New Email"
-  bind:value={newEmail}
-/>
+<FormField title="Email" description="This is what you'll use to log in">
+  <input
+    type="email"
+    autocomplete="email"
+    class="input w-full"
+    placeholder="New Email"
+    bind:value={newEmail}
+  />
+</FormField>
 {#if formState !== FormState.Idle}
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
@@ -60,4 +63,4 @@
     {/if}
   </p>
 {/if}
-<button class="btn" onclick={changeEmail}>Change</button>
+<button class="btn self-start" onclick={changeEmail}>Set new email</button>

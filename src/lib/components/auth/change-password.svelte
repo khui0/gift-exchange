@@ -2,6 +2,7 @@
   import { authClient } from "#lib/auth-client.js";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
+  import FormField from "../form/form-field.svelte";
 
   const FormState = {
     Idle: 0,
@@ -43,30 +44,36 @@
   }
 </script>
 
-<input
-  type="password"
-  name="password"
-  autocomplete="current-password"
-  class="input w-full"
-  placeholder="Current Password"
-  bind:value={currentPassword}
-/>
-<input
-  type="password"
-  name="new-password"
-  autocomplete="new-password"
-  class="input w-full"
-  placeholder="New Password"
-  bind:value={newPassword}
-/>
-<input
-  type="password"
-  name="confirm-password"
-  autocomplete="new-password"
-  class="input w-full"
-  placeholder="Confirm Password"
-  bind:value={confirmPassword}
-/>
+<FormField title="Current password" description="Enter your current password">
+  <input
+    type="password"
+    name="password"
+    autocomplete="current-password"
+    class="input w-full"
+    placeholder="Your current password"
+    bind:value={currentPassword}
+  />
+</FormField>
+<FormField title="New password" description="Must be at least 8 characters long">
+  <input
+    type="password"
+    name="new-password"
+    autocomplete="new-password"
+    class="input w-full"
+    placeholder="New password"
+    bind:value={newPassword}
+  />
+</FormField>
+<FormField title="Confirm new password">
+  <input
+    type="password"
+    name="confirm-password"
+    autocomplete="new-password"
+    class="input w-full"
+    placeholder="Confirm new password"
+    bind:value={confirmPassword}
+  />
+</FormField>
 {#if formState !== FormState.Idle}
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
@@ -82,4 +89,4 @@
     {/if}
   </p>
 {/if}
-<button class="btn" onclick={changePassword}>Change</button>
+<button class="btn self-start" onclick={changePassword}>Change password</button>
