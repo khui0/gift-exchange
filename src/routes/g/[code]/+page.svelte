@@ -182,7 +182,11 @@
       <button
         class="btn"
         onclick={() => {
-          editGroupModal.show(data.joined.group.name, data.joined.group.description);
+          editGroupModal.show(
+            data.joined.group.name,
+            data.joined.group.description,
+            data.joined.group.pattern || 1,
+          );
         }}
       >
         Edit Group Details

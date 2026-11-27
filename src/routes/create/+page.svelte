@@ -64,7 +64,7 @@
     bind:value={groupDescription}
   />
 </FormField>
-<FormField title="Banner" description="Select a pattern or image" disableclick>
+<FormField title="Banner" description="Select a pattern or image" disableClick>
   <PatternSelector bind:value={groupBanner} />
 </FormField>
 {#if formState !== FormState.Idle}

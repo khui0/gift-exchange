@@ -1,8 +1,10 @@
 <script lang="ts">
-  import { refreshAll } from "$app/navigation";
   import Modal from "#lib/components/ui/modal.svelte";
+  import PatternSelector from "#lib/components/ui/pattern-selector.svelte";
+  import { refreshAll } from "$app/navigation";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
+  import FormField from "../form/form-field.svelte";
 
   let { code }: { code: string } = $props();
 
@@ -21,11 +23,13 @@
 
   let nameValue = $state("");
   let descriptionValue = $state("");
+  let patternValue: number = $state(1);
 
-  export function show(name: string, description: string) {
+  export function show(name: string, description: string, pattern: number) {
     formState = FormState.Idle;
     nameValue = name;
     descriptionValue = description;
+    patternValue = pattern;
     modal.show();
   }
 
@@ -49,6 +53,7 @@
       body: JSON.stringify({
         name: nameValue,
         description: descriptionValue,
+        pattern: patternValue,
       }),
     });
 
@@ -65,24 +70,30 @@
 </script>
 
 <Modal title="Edit Group" bind:this={modal}>
-  <input type="text" class="input w-full" placeholder="Name" bind:value={nameValue} />
-  <p
-    class={{
-      "text-end text-xs font-semibold text-base-content/50": true,
-      "text-error": nameValue.length > 100,
-    }}
+  <FormField
+    title="Name*"
+    description="Give your group a name. For example, 'Lion Dancing Club Secret Santa'"
+    length={nameValue.length}
+    maxLength={100}
   >
-    {nameValue.length}/100
-  </p>
-  <input type="text" class="input w-full" placeholder="Description" bind:value={descriptionValue} />
-  <p
-    class={{
-      "text-end text-xs font-semibold text-base-content/50": true,
-      "text-error": descriptionValue.length > 250,
-    }}
+    <input type="text" class="input w-full" placeholder="Name" bind:value={nameValue} />
+  </FormField>
+  <FormField
+    title="Description*"
+    description="What will this group be used for? Maybe add details about the event. This is only visible to people who have joined the group"
+    length={descriptionValue.length}
+    maxLength={250}
   >
-    {descriptionValue.length}/250
-  </p>
+    <input
+      type="text"
+      class="input w-full"
+      placeholder="Description"
+      bind:value={descriptionValue}
+    />
+  </FormField>
+  <FormField title="Banner" description="Select a pattern or image" disableClick>
+    <PatternSelector bind:value={patternValue} />
+  </FormField>
   {#if formState !== FormState.Idle}
     <p class="self-stretch text-sm font-medium text-base-content/80">
       {#if formState === FormState.Error}
