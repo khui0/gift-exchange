@@ -13,6 +13,7 @@
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
   import type { PageProps } from "./$types";
+  import Alert from "#lib/components/ui/alert.svelte";
 
   const FormState = {
     Idle: 0,
@@ -119,7 +120,7 @@
 </svelte:head>
 
 {#if !data.joined}
-  <GroupBanner name={data.name} />
+  <GroupBanner name={data.name} pattern={data.pattern || 1} />
   <div class="mt-5 flex flex-col items-center gap-5 text-center">
     {#if $session.data === null}
       <p>Create a {APP_NAME} account to join this group</p>
@@ -216,21 +217,28 @@
   {/if}
   <section class="mt-3 *:mb-3">
     {#if !data.joined.group.closed}
-      <p>
-        {#if !data.joined.isOwner}
-          Matches haven't been picked yet! We'll send you an email when you receive your match.
-        {:else}
-          This group is currently joinable. Once you generate matches, this group will become
-          closed.
-        {/if}
-      </p>
-      <p>
-        Consider changing your message in the meantime. This can be shown to everyone or just your
-        recipient.
-      </p>
+      {#if !data.joined.isOwner}
+        <Alert type="info">
+          <p>
+            Matches haven't been picked yet! We'll send you an email when you receive your match
+          </p>
+        </Alert>
+      {:else}
+        <Alert type="info">
+          <p>Group is currently joinable. Generating matches will close the group</p>
+        </Alert>
+      {/if}
+
+      <Alert type="info">
+        <p>Try changing your message! It can be shown to everyone or just your recipient</p>
+      </Alert>
     {:else}
-      <p>Matches have been generated!</p>
-      <button class="btn btn-accent" onclick={matchModal.show}>View Your Recipient</button>
+      <Alert type="info">
+        <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+          <p>Matches have been generated!</p>
+          <button class="btn btn-accent" onclick={matchModal.show}>View Your Recipient</button>
+        </div>
+      </Alert>
     {/if}
   </section>
   <h2 class="mt-5">Yourself</h2>

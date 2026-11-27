@@ -15,6 +15,7 @@ export async function load({ locals, params }) {
       .select({
         name: swapGroup.name,
         description: swapGroup.description,
+        pattern: swapGroup.pattern,
         code: swapGroup.code,
         closed: swapGroup.closed,
       })
@@ -55,6 +56,7 @@ export async function load({ locals, params }) {
         name: basic.name,
         code: basic.code,
         closed: basic.closed,
+        pattern: basic.pattern,
       };
     }
 
@@ -131,6 +133,7 @@ export async function load({ locals, params }) {
         name: basic.name,
         code: basic.code,
         closed: basic.closed,
+        pattern: basic.pattern,
       };
     } else {
       throw error(404, "Group not found");
