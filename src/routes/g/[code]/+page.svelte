@@ -3,6 +3,7 @@
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import EditMessageModal from "#lib/components/group/edit-message-modal.svelte";
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
+  import Alert from "#lib/components/ui/alert.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
   import GroupBanner from "#lib/components/ui/group-banner.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
@@ -10,10 +11,7 @@
   import { APP_NAME } from "#lib/meta.js";
   import { goto, refreshAll } from "$app/navigation";
   import { resolve } from "$app/paths";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
   import type { PageProps } from "./$types";
-  import Alert from "#lib/components/ui/alert.svelte";
 
   const FormState = {
     Idle: 0,
@@ -198,24 +196,18 @@
     {/if}
   </div>
   <h2 class="mt-5">Status</h2>
-  {#if data.joined.isOwner}
-    {#if formState !== FormState.Idle}
-      <p class="mt-3 inline-flex items-center gap-2">
-        {#if formState === FormState.Error}
-          <span class="text-error">
-            <TablerExclamationCircleFilled />
-          </span>
-          {errorMessage}
-        {:else if formState === FormState.Success}
-          <span class="text-success">
-            <TablerCircleCheckFilled />
-          </span>
-          Generated matches. Emails have been sent to all members.
-        {/if}
-      </p>
-    {/if}
-  {/if}
   <section class="mt-3 *:mb-3">
+    {#if data.joined.isOwner}
+      {#if formState === FormState.Error}
+        <Alert type="error">
+          <p>{errorMessage}</p>
+        </Alert>
+      {:else if formState === FormState.Success}
+        <Alert type="success">
+          <p>Generated matches. Emails have been sent to all members.</p>
+        </Alert>
+      {/if}
+    {/if}
     {#if !data.joined.group.closed}
       {#if !data.joined.isOwner}
         <Alert type="info">
