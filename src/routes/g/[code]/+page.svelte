@@ -39,6 +39,8 @@
   let generateMatchesConfirm = <Confirm>$state();
   let resetMatchesConfirm = <Confirm>$state();
 
+  let self = $derived(data.joined?.members.find((m) => m.id === $session.data?.user.id));
+
   async function deleteGroup() {
     if (!data.joined || !data.joined.isOwner) return;
 
@@ -227,8 +229,7 @@
   <ul class="mt-3">
     <UserCard
       name={$session.data?.user.name || ""}
-      message={data.joined.members.find((m) => m.id === $session.data?.user.id)?.message ||
-        "No message"}
+      message={self?.hiddenMessage ? "Message hidden" : self?.message || "No message"}
     >
       <button
         class="btn"
