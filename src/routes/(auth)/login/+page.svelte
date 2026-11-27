@@ -123,7 +123,7 @@
   <button
     class="btn btn-ghost"
     onclick={() => {
-      goto(resolve("/(auth)/sign-up"), { replace: true });
+      goto(resolve("/(auth)/register"), { replace: true });
     }}
   >
     Don't have an account?

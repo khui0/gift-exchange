@@ -7,7 +7,6 @@
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
   import Confirm from "#lib/components/modal/confirm.svelte";
   import Modal from "#lib/components/modal/modal.svelte";
-  import { run } from "#lib/components/particles/confetti.js";
   import { APP_NAME } from "#lib/meta.js";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
@@ -269,9 +268,6 @@
   <Modal
     bind:this={matchModal}
     title={data.joined.match === null ? "Unable to find your recipient" : ""}
-    onshow={() => {
-      run();
-    }}
   >
     {#if data.joined.match !== null}
       <div class="flex flex-col items-center gap-2 text-center">
@@ -305,11 +301,12 @@
     <div class="flex gap-2">
       <a
         class="btn btn-primary"
-        href={resolve(`/(auth)/sign-up?${new URLSearchParams({ code: data.code })}`)}>Get Started</a
+        href={resolve(`/(auth)/register?${new URLSearchParams({ code: data.code })}`)}
+        >Get Started</a
       >
       <a
         class="btn btn-ghost"
-        href={resolve(`/(auth)/sign-in?${new URLSearchParams({ code: data.code })}`)}
+        href={resolve(`/(auth)/login?${new URLSearchParams({ code: data.code })}`)}
         >Sign into existing account</a
       >
     </div>

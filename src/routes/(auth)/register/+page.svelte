@@ -1,5 +1,6 @@
 <script lang="ts">
   import { authClient } from "#lib/auth-client.js";
+  import FormField from "#lib/components/form/form-field.svelte";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
@@ -50,15 +51,16 @@
 </script>
 
 <h1 class="mb-2 text-2xl font-semibold">Create an account</h1>
-<label class="mt-3 flex w-full flex-col gap-1">
-  <span class="mb-1 font-semibold">Display Name</span>
+<FormField
+  title="Display name"
+  description="What do you want to be called? This will be visible to anyone in groups you join"
+>
   <input type="text" placeholder="Your name" class="input w-full" bind:value={name} />
-  <p class="text-sm text-base-content/50">
-    What do you want to be called? This will be visible to anyone in groups you join
-  </p>
-</label>
-<label class="mt-3 flex w-full flex-col gap-1">
-  <span class="mb-1 font-semibold">Email</span>
+</FormField>
+<FormField
+  title="Email"
+  description="This will be used to sign into your account. We will never send you marketing emails or spam"
+>
   <input
     type="email"
     name="email"
@@ -68,12 +70,8 @@
     class="input w-full"
     bind:value={email}
   />
-  <p class="text-sm text-base-content/50">
-    This will be used to sign into your account. We will never send you marketing emails or spam
-  </p>
-</label>
-<label class="mt-3 flex w-full flex-col gap-1">
-  <span class="mb-1 font-semibold">Password</span>
+</FormField>
+<FormField title="Password" description="Must be at least 8 characters long">
   <input
     type="password"
     name="password"
@@ -83,8 +81,7 @@
     class="input w-full"
     bind:value={password}
   />
-  <p class="text-sm text-base-content/50">Must be at least 8 characters long</p>
-</label>
+</FormField>
 {#if formState !== FormState.Idle}
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
@@ -111,7 +108,7 @@
   <button
     class="btn btn-ghost"
     onclick={() => {
-      goto(resolve("/(auth)/sign-in"), { replace: true });
+      goto(resolve("/(auth)/login"), { replace: true });
     }}
   >
     Already have an account?

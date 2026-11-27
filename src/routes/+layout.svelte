@@ -30,8 +30,8 @@
     </a>
     <div class="flex flex-wrap items-center gap-2">
       {#if $session.data === null}
-        <a class="btn btn-accent" href={resolve("/(auth)/sign-in")}>Create Account</a>
-        <a class="btn" href={resolve("/(auth)/sign-up")}>Sign In</a>
+        <a class="btn btn-accent" href={resolve("/(auth)/register")}>Create Account</a>
+        <a class="btn" href={resolve("/(auth)/login")}>Sign In</a>
       {:else}
         <button class="btn btn-accent">
           <TablerPlus />

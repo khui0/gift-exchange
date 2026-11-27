@@ -5,6 +5,7 @@
   import { onMount } from "svelte";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
+  import FormField from "#lib/components/form/form-field.svelte";
 
   const FormState = {
     Idle: 0,
@@ -53,28 +54,28 @@
 </script>
 
 <h1 class="mb-2 text-2xl font-semibold">Reset password</h1>
-<label class="mt-3 flex w-full flex-col gap-1">
-  <span class="mb-1 font-semibold">Create a new password</span>
+<FormField title="Create a new password" description="Must be at least 8 characters long">
   <input
     type="password"
     name="password"
     autocomplete="new-password"
     required
-    placeholder="Password"
+    placeholder="New password"
     class="input w-full"
     bind:value={newPassword}
   />
+</FormField>
+<FormField title="Confirm password">
   <input
     type="password"
     name="confirm-password"
     autocomplete="new-password"
     required
-    placeholder="Confirm Password"
+    placeholder="Confirm password"
     class="input mt-1 w-full"
     bind:value={confirmPassword}
   />
-  <p class="text-sm text-base-content/50">Must be at least 8 characters long</p>
-</label>
+</FormField>
 {#if formState !== FormState.Idle}
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
@@ -95,7 +96,7 @@
   <button
     class="btn btn-ghost"
     onclick={() => {
-      goto(resolve("/(auth)/sign-in"), { replace: true });
+      goto(resolve("/(auth)/login"), { replace: true });
     }}
   >
     Back to sign in
