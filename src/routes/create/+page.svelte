@@ -77,6 +77,6 @@
     {/if}
   </p>
 {/if}
-<form method="dialog" class="mt-10 flex gap-2">
-  <button class="btn flex-1 btn-accent" onclick={createGroup}>Create</button>
+<form method="dialog" class="mt-5 flex gap-2">
+  <button class="btn btn-accent" onclick={createGroup}>Create</button>
 </form>
