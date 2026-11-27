@@ -304,7 +304,7 @@
 <Confirm
   bind:this={deleteGroupConfirm}
   title="Delete this group?"
-  body="This action is irreversible. All members will be removed from the group."
+  body="This action is irreversible. Everyone will be removed from the group"
   action="Delete"
   destructive
   onaccept={deleteGroup}
@@ -312,8 +312,8 @@
 
 <Confirm
   bind:this={deleteUserConfirm}
-  title="Remove {currentUserIdToRemove?.name}?"
-  body="Doing so will not notify them."
+  title="Kick {currentUserIdToRemove?.name}?"
+  body="They will not be notified"
   action="Remove"
   destructive
   onaccept={() => {
@@ -326,7 +326,7 @@
 <Confirm
   bind:this={leaveGroupConfirm}
   title="Leave this group?"
-  body="You may not be able to rejoin the group if the owner generates matches."
+  body="You will not be able to rejoin once matches are picked"
   action="Leave"
   destructive
   onaccept={leaveGroup}
@@ -335,7 +335,7 @@
 <Confirm
   bind:this={generateMatchesConfirm}
   title="Generate matches?"
-  body="This will generate random matches and notify all members via email. Make sure your restrictions are properly set before doing so."
+  body="This will generate random matches and notify all members via email. Make sure your restrictions are properly set before doing so"
   action="Generate"
   onaccept={generateMatches}
 ></Confirm>
@@ -343,7 +343,7 @@
 <Confirm
   bind:this={resetMatchesConfirm}
   title="Reset matches?"
-  body="This will reopen the group, allowing anyone to join. Members will no longer be able to see their existing recipient."
+  body="This will reopen the group, allowing anyone to join. Members will no longer be able to see their existing recipient"
   action="Reset"
   destructive
   onaccept={resetMatches}
