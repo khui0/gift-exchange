@@ -53,24 +53,28 @@
 </script>
 
 <h1 class="mb-2 text-2xl font-semibold">Reset password</h1>
-<input
-  type="password"
-  name="password"
-  autocomplete="new-password"
-  required
-  placeholder="Password"
-  class="input w-full"
-  bind:value={newPassword}
-/>
-<input
-  type="password"
-  name="confirm-password"
-  autocomplete="new-password"
-  required
-  placeholder="Confirm Password"
-  class="input w-full"
-  bind:value={confirmPassword}
-/>
+<label class="mt-3 flex w-full flex-col gap-1">
+  <span class="mb-1 font-semibold">Create a new password</span>
+  <input
+    type="password"
+    name="password"
+    autocomplete="new-password"
+    required
+    placeholder="Password"
+    class="input w-full"
+    bind:value={newPassword}
+  />
+  <input
+    type="password"
+    name="confirm-password"
+    autocomplete="new-password"
+    required
+    placeholder="Confirm Password"
+    class="input mt-1 w-full"
+    bind:value={confirmPassword}
+  />
+  <p class="text-sm text-base-content/50">Must be at least 8 characters long</p>
+</label>
 {#if formState !== FormState.Idle}
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
@@ -87,7 +91,7 @@
   </p>
 {/if}
 <div class="mt-4 flex flex-col gap-2 self-stretch text-center">
-  <button class="btn btn-primary" onclick={resetPassword}>Reset</button>
+  <button class="btn btn-accent" onclick={resetPassword}>Reset</button>
   <button
     class="btn btn-ghost"
     onclick={() => {

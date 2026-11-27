@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
-  import { goto } from "$app/navigation";
   import { authClient } from "#lib/auth-client.js";
-  import { APP_NAME } from "#lib/meta.js";
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
 
@@ -50,26 +49,42 @@
   }
 </script>
 
-<h1 class="mb-2 text-2xl font-semibold">Create a {APP_NAME} account</h1>
-<input type="text" placeholder="Display Name" class="input w-full" bind:value={name} />
-<input
-  type="email"
-  name="email"
-  autocomplete="email"
-  required
-  placeholder="Email"
-  class="input w-full"
-  bind:value={email}
-/>
-<input
-  type="password"
-  name="password"
-  autocomplete="new-password"
-  required
-  placeholder="Password"
-  class="input w-full"
-  bind:value={password}
-/>
+<h1 class="mb-2 text-2xl font-semibold">Create an account</h1>
+<label class="mt-3 flex w-full flex-col gap-1">
+  <span class="mb-1 font-semibold">Display Name</span>
+  <input type="text" placeholder="Your name" class="input w-full" bind:value={name} />
+  <p class="text-sm text-base-content/50">
+    What do you want to be called? This will be visible to anyone in groups you join
+  </p>
+</label>
+<label class="mt-3 flex w-full flex-col gap-1">
+  <span class="mb-1 font-semibold">Email</span>
+  <input
+    type="email"
+    name="email"
+    autocomplete="email"
+    required
+    placeholder="Email"
+    class="input w-full"
+    bind:value={email}
+  />
+  <p class="text-sm text-base-content/50">
+    This will be used to sign into your account. We will never send you marketing emails or spam
+  </p>
+</label>
+<label class="mt-3 flex w-full flex-col gap-1">
+  <span class="mb-1 font-semibold">Password</span>
+  <input
+    type="password"
+    name="password"
+    autocomplete="new-password"
+    required
+    placeholder="Password"
+    class="input w-full"
+    bind:value={password}
+  />
+  <p class="text-sm text-base-content/50">Must be at least 8 characters long</p>
+</label>
 {#if formState !== FormState.Idle}
   <p class="self-stretch text-sm font-medium text-base-content/80">
     {#if formState === FormState.Error}
@@ -81,16 +96,16 @@
       <span class="text-lg text-success">
         <TablerCircleCheckFilled class="inline h-[1.2em] w-[1.2em] align-middle" />
       </span>
-      Check your inbox to verify your email.
+      Check your inbox to verify your email
     {/if}
   </p>
 {/if}
-<div class="mt-4 flex flex-col gap-2 self-stretch text-center">
-  <button class="btn btn-primary" onclick={register}>
+<div class="mt-4 flex flex-col gap-1 self-stretch text-center">
+  <button class="btn btn-accent" onclick={register}>
     {#if formState === FormState.Loading}
       <span class="loading loading-sm loading-spinner"></span>
     {:else}
-      Create
+      Submit
     {/if}
   </button>
   <button

@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
-  import { goto } from "$app/navigation";
-  import { page } from "$app/state";
   import { authClient } from "#lib/auth-client.js";
-  import { APP_NAME } from "#lib/meta.js";
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import TablerAlertTriangleFilled from "~icons/tabler/alert-triangle-filled";
   import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
   import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
@@ -61,7 +60,7 @@
   }
 </script>
 
-<h1 class="mb-2 text-2xl font-semibold">Sign in to {APP_NAME}</h1>
+<h1 class="mb-2 text-2xl font-semibold">Welcome back!</h1>
 <input
   type="email"
   name="email"
@@ -120,7 +119,7 @@
   </p>
 {/if}
 <div class="mt-4 flex flex-col gap-2 self-stretch text-center">
-  <button class="btn btn-primary" onclick={signIn}>Sign In</button>
+  <button class="btn btn-accent" onclick={signIn}>Sign In</button>
   <button
     class="btn btn-ghost"
     onclick={() => {
