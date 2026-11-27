@@ -4,7 +4,7 @@
 
 <button
   aria-label="Set theme to light"
-  class={{ "cursor-pointer focus-ring": true, underline: $theme === "light" }}
+  class={{ "btn cursor-pointer focus-ring": true, "btn-ghost": $theme !== "light" }}
   onclick={() => {
     if ($theme === "light") {
       setTheme("auto");
@@ -17,7 +17,7 @@
 </button>
 <button
   aria-label="Set theme to dark"
-  class={{ "cursor-pointer focus-ring": true, underline: $theme === "dark" }}
+  class={{ "btn cursor-pointer focus-ring": true, "btn-ghost": $theme !== "dark" }}
   onclick={() => {
     if ($theme === "dark") {
       setTheme("auto");

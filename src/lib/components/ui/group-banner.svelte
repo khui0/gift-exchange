@@ -18,9 +18,9 @@
   {:else}
     <div class="h-full w-full pattern-1"></div>
   {/if}
-  <div class="absolute inset-0 z-10 bg-linear-0 from-base-100/80 to-transparent to-50%"></div>
-  <div class="absolute inset-0 z-20 flex h-full flex-col justify-end px-3 py-2">
-    <h2 class="overflow-hidden text-2xl text-ellipsis whitespace-nowrap text-base-content">
+  <div class="absolute inset-0 z-10 bg-linear-0 from-black/80 to-transparent to-50%"></div>
+  <div class="absolute inset-0 z-20 flex h-full flex-col justify-end px-3 py-2 text-white">
+    <h2 class="overflow-hidden text-2xl text-ellipsis whitespace-nowrap">
       {name}
     </h2>
     {#if description}

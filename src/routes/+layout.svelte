@@ -8,6 +8,7 @@
   import relativeTime from "dayjs/plugin/relativeTime";
   import TablerPlus from "~icons/tabler/plus";
   import "../app.css";
+  import Dropdown from "#lib/components/ui/dropdown.svelte";
 
   dayjs.extend(relativeTime);
 
@@ -36,37 +37,21 @@
         <a class="btn btn-accent" href={resolve("/(auth)/register")}>Create Account</a>
         <a class="btn" href={resolve("/(auth)/login")}>Sign In</a>
       {:else}
-        <div class="dropdown dropdown-end ml-2">
-          <div tabindex="0" role="button" class="btn btn-accent">
-            <TablerPlus />
-            Join Group
-          </div>
-          <div
-            tabindex="0"
-            role="menu"
-            class="dropdown-content card z-1 w-64 bg-base-100 shadow-md card-sm"
-          >
-            <div class="card-body flex flex-col">
-              <AccountDropdownBody />
-            </div>
-          </div>
-        </div>
+        <Dropdown accent align="end">
+          <TablerPlus />
+          Join Group
+          {#snippet body()}
+            <AccountDropdownBody />
+          {/snippet}
+        </Dropdown>
         <button class="btn"> Create Group </button>
         <!-- Account dropdown -->
-        <div class="dropdown dropdown-end ml-2">
-          <div tabindex="0" role="button" class="btn btn-ghost">
-            {$session.data?.user.name || "Account"}
-          </div>
-          <div
-            tabindex="0"
-            role="menu"
-            class="dropdown-content card z-1 w-64 bg-base-100 shadow-md card-sm"
-          >
-            <div class="card-body flex flex-col">
-              <AccountDropdownBody />
-            </div>
-          </div>
-        </div>
+        <Dropdown ghost align="end">
+          {$session.data?.user.name || "Account"}
+          {#snippet body()}
+            <AccountDropdownBody />
+          {/snippet}
+        </Dropdown>
       {/if}
     </div>
   </header>
