@@ -157,7 +157,11 @@
     {/if}
   </div>
 {:else}
-  <GroupBanner name={data.joined.group.name} description={data.joined.group.description} />
+  <GroupBanner
+    name={data.joined.group.name}
+    description={data.joined.group.description}
+    pattern={data.joined.group.pattern || 1}
+  />
   <div class="mt-2 flex flex-wrap gap-2">
     <button
       class="btn"

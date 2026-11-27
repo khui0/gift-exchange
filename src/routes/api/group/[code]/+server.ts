@@ -62,6 +62,7 @@ export async function PATCH({ request, locals, params }) {
       .set({
         name: body.name,
         description: body.description,
+        pattern: body.pattern,
       })
       .where(eq(swapGroup.code, code));
     return Response.json({}, { status: 201 });

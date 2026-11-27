@@ -15,7 +15,7 @@
   class="flex flex-col justify-between rounded-box bg-base-200 p-2"
   href={resolve("/g/[code]", { code: group.code })}
 >
-  <GroupBanner name={group.name} description={group.description} />
+  <GroupBanner name={group.name} description={group.description} pattern={group.pattern || 1} />
   <div class="mt-2 flex justify-between gap-5">
     <p class="overflow-hidden px-1 text-sm text-ellipsis whitespace-nowrap">
       Created by <span class="font-semibold">{group.owner}</span>

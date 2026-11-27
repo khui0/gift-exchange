@@ -4,10 +4,12 @@
   let {
     name,
     description,
+    pattern = 1,
     children,
   }: {
     name: string;
     description?: string;
+    pattern?: number;
     children?: Snippet;
   } = $props();
 </script>
@@ -16,7 +18,7 @@
   {#if children}
     {@render children?.()}
   {:else}
-    <div class="h-full w-full pattern-1"></div>
+    <div class="h-full w-full pattern-{pattern}"></div>
   {/if}
   <div class="absolute inset-0 z-10 bg-linear-0 from-black/80 to-transparent to-50%"></div>
   <div class="absolute inset-0 z-20 flex h-full flex-col justify-end px-3 py-2 text-white">

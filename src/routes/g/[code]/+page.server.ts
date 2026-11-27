@@ -31,6 +31,7 @@ export async function load({ locals, params }) {
           updatedAt: swapGroup.updatedAt,
           name: swapGroup.name,
           description: swapGroup.description,
+          pattern: swapGroup.pattern,
           code: swapGroup.code,
           closed: swapGroup.closed,
           owner: {

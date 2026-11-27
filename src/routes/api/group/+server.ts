@@ -27,6 +27,10 @@ export async function POST({ request, locals }) {
     return error(400, "Group description cannot exceed 250 characters");
   }
 
+  if (body.pattern < 1 || body.pattern > 6) {
+    return error(400, "Banner index is out of range");
+  }
+
   const code = generateCode(7);
 
   const row = await db
@@ -35,6 +39,7 @@ export async function POST({ request, locals }) {
       ownerId: locals.user.id,
       name: body.name,
       description: body.description,
+      pattern: body.pattern,
       code,
       closed: false,
     })

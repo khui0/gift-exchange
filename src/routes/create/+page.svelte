@@ -29,6 +29,7 @@
       body: JSON.stringify({
         name: groupName,
         description: groupDescription,
+        pattern: groupBanner,
       }),
     });
 
