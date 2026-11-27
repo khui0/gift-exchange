@@ -240,11 +240,11 @@
     {#each data.joined.members.filter((m) => m.id !== $session.data?.user.id) as member (member.id)}
       <UserCard
         name={member.name}
-        message={member.hiddenMessage ? "(Hidden)" : member.message || "No message"}
+        message={member.hiddenMessage ? "Message hidden" : member.message || "No message"}
       >
         {#if data.joined.isOwner}
           <button
-            class="btn max-sm:btn-circle"
+            class="btn"
             onclick={() => {
               editRestrictionsModal.show(member);
             }}
@@ -279,33 +279,23 @@
     />
   {/if}
 
-  <Modal
-    bind:this={matchModal}
-    title={data.joined.match === null ? "Unable to find your recipient" : ""}
-  >
+  <Modal bind:this={matchModal} title="Your Recipient">
     {#if data.joined.match !== null}
-      <div class="flex flex-col items-center gap-2 text-center">
-        <h2>Your Recipient</h2>
-        <p class="my-2 text-4xl font-bold">{data.joined.match.name}</p>
-        <p>
-          <span class="italic">
-            {data.joined.match.message ? `"${data.joined.match.message}"` : "No message"}
-          </span>
+      <p class="my-2 text-4xl font-semibold">{data.joined.match.name}</p>
+      <p>
+        <span class="italic">
+          {data.joined.match.message ? `"${data.joined.match.message}"` : ""}
+        </span>
+      </p>
+      {#if data.joined.match.hiddenMessage}
+        <p class="text-sm text-base-content/50">
+          The message above is hidden and can only be seen by you
         </p>
-        {#if data.joined.match.hiddenMessage}
-          <p class="text-sm text-base-content/80">
-            The message above is hidden and can only be seen by you
-          </p>
-        {/if}
-        <p class="text-sm text-base-content/80">
-          Remember to review the group description for details
-        </p>
-        <p>{data.joined.group.description}</p>
-      </div>
+      {/if}
     {:else}
-      <p class="text-sm text-base-content/80">
-        An unforeseen error has been encountered. This may happen if your recipient leaves the group
-        after matches have been generated. Ask the group owner to generate new matches.
+      <p>
+        An error has occurred. This can happen if your recipient leaves the group after matches have
+        been generated. Ask the group owner to generate new matches.
       </p>
     {/if}
   </Modal>

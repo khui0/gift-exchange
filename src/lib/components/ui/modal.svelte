@@ -42,7 +42,7 @@
       </button>
     </form>
     <div class="mx-1 flex flex-col gap-2">
-      <h1 class="mr-12">{title}</h1>
+      <h2 class="mr-12">{title}</h2>
       {@render children()}
     </div>
   </div>

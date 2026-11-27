@@ -12,10 +12,7 @@
 </script>
 
 <a
-  class={{
-    "flex flex-col justify-between rounded-box bg-base-200 p-2": true,
-    "opacity-50 transition-opacity hover:opacity-100": group.closed,
-  }}
+  class="flex flex-col justify-between rounded-box bg-base-200 p-2"
   href={resolve("/g/[code]", { code: group.code })}
 >
   <GroupBanner name={group.name} description={group.description} />
