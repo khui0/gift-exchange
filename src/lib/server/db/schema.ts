@@ -80,6 +80,7 @@ export const swapGroup = pgTable("swap_group", {
     .references(() => user.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description").notNull(),
+  pattern: integer("banner").default(1),
   code: text("code").notNull().unique(),
   closed: boolean("closed"),
 });
