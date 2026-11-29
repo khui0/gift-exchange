@@ -1,20 +1,17 @@
 <script lang="ts">
-  import { authClient } from "#lib/auth-client.ts";
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
-  import Confirm from "#lib/components/ui/confirm.svelte";
   import UserCard from "#lib/components/group/user-card.svelte";
-  import type { JoinedGroup } from "#lib/types.ts";
-  import { removeUser } from "./group-actions";
+  import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
+  import type { JoinedGroup } from "#lib/types.ts";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
+  import { removeUser } from "./group-actions";
 
   let {
     joined,
   }: {
     joined: JoinedGroup;
   } = $props();
-
-  const session = authClient.useSession();
 
   let editRestrictionsModal = <EditRestrictionsModal>$state();
   let deleteUserConfirm = <Confirm>$state();
@@ -23,8 +20,8 @@
 </script>
 
 <ul class="mt-3 flex flex-col gap-2">
-  {#each joined.members.filter((m) => m.id !== $session.data?.user.id) as member (member.id)}
-    <UserCard name={member.name}>
+  {#each joined.members.filter((m) => m.id !== joined.self.id) as member (member.id)}
+    <UserCard name={member.name} owner={member.id === joined.group.owner?.id}>
       {#if joined.isOwner}
         <ContextMenu square type="ghost" align="end">
           <DotsVerticalIcon />

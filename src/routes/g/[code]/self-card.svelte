@@ -13,7 +13,7 @@
 </script>
 
 <ul class="mt-3">
-  <UserCard name={joined.self.name}>
+  <UserCard name={joined.self.name} owner={joined.self.id === joined.group.owner?.id}>
     <button
       class="btn"
       onclick={() => {
