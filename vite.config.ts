@@ -1,10 +1,11 @@
-import tailwindcss from "@tailwindcss/vite";
-import { sveltekit } from "@sveltejs/kit/vite";
-import { defineConfig } from "vite";
-import Icons from "unplugin-icons/vite";
-import { enhancedImages } from "@sveltejs/enhanced-img";
 import adapter from "@sveltejs/adapter-vercel";
+import { enhancedImages } from "@sveltejs/enhanced-img";
+import { sveltekit } from "@sveltejs/kit/vite";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
+import tailwindcss from "@tailwindcss/vite";
+import Icons from "unplugin-icons/vite";
+import { defineConfig } from "vite";
+import mkcert from "vite-plugin-mkcert";
 
 export default defineConfig({
   plugins: [
@@ -17,5 +18,6 @@ export default defineConfig({
       compiler: "svelte",
     }),
     enhancedImages(),
+    mkcert(),
   ],
 });

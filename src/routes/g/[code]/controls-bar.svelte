@@ -1,28 +1,39 @@
 <script lang="ts">
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
+  import Modal from "#lib/components/ui/modal.svelte";
+  import { APP_NAME } from "#lib/meta.ts";
   import { type JoinedGroup } from "#lib/types.ts";
   import { deleteGroup, generateMatches, leaveGroup, resetMatches } from "./group-actions";
 
   let { joined }: { joined: JoinedGroup } = $props();
 
+  let inviteModal = <Modal>$state();
   let editGroupModal = <EditGroupModal>$state();
   let deleteGroupConfirm = <Confirm>$state();
   let leaveGroupConfirm = <Confirm>$state();
   let generateMatchesConfirm = <Confirm>$state();
   let resetMatchesConfirm = <Confirm>$state();
+
+  const shareUrl = $derived(window.location.origin + "/g/" + joined.group.code);
+
+  async function share() {
+    const data: ShareData = {
+      text: `Join my ${APP_NAME} group!`,
+      url: shareUrl,
+    };
+
+    if (navigator.share && navigator.canShare(data)) {
+      navigator.share(data);
+    } else {
+      inviteModal.show();
+    }
+  }
 </script>
 
 <div class="mt-2 flex flex-wrap justify-between gap-2">
   <div class="flex flex-wrap gap-2">
-    <button
-      class="btn"
-      onclick={() => {
-        navigator.clipboard.writeText(joined.group.code);
-      }}
-    >
-      Copy Group Code
-    </button>
+    <button class="btn" onclick={share}>Invite</button>
   </div>
   <div class="flex flex-wrap gap-2">
     {#if joined.isOwner}
@@ -52,7 +63,25 @@
   </div>
 </div>
 
+<Modal bind:this={inviteModal} title="Invite others">
+  <label class="input w-full input-xl">
+    <input type="text" readonly value={joined.group.code} />
+  </label>
+  {#snippet buttons()}
+    <button class="btn">Cancel</button>
+    <button
+      class="btn btn-accent"
+      onclick={() => {
+        navigator.clipboard.writeText(shareUrl);
+      }}
+    >
+      Copy Link
+    </button>
+  {/snippet}
+</Modal>
+
 <EditGroupModal code={joined.group.code} bind:this={editGroupModal} />
+
 <Confirm
   bind:this={deleteGroupConfirm}
   title="Delete this group?"
