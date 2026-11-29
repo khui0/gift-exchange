@@ -15,6 +15,7 @@ export async function load({ locals, params }) {
     await db
       .select({
         name: swapGroup.name,
+        description: swapGroup.description,
         pattern: swapGroup.pattern,
         code: swapGroup.code,
         closed: swapGroup.closed,
@@ -29,6 +30,7 @@ export async function load({ locals, params }) {
 
   const publicData = {
     name: basic.name,
+    description: basic.description,
     code: basic.code,
     closed: basic.closed ?? false,
     pattern: basic.pattern ?? 1,

@@ -7,11 +7,13 @@
 
   let {
     name,
+    description,
     pattern = 1,
     code,
     closed,
   }: {
     name: string;
+    description: string;
     pattern: number;
     code: string;
     closed: boolean;
@@ -20,7 +22,7 @@
   const session = authClient.useSession();
 </script>
 
-<GroupBanner {name} {pattern} />
+<GroupBanner {name} {description} {pattern} />
 <div class="mt-5 flex flex-col items-center gap-5 text-center">
   {#if $session.data === null}
     <p>Create a {APP_NAME} account to join this group</p>
