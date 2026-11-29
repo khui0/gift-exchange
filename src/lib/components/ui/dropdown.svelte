@@ -20,7 +20,7 @@
 
 <div
   class={{
-    dropdown: true,
+    "dropdown shrink-0": true,
     "dropdown-start": align === "start",
     "dropdown-center": align === "center",
     "dropdown-end": align === "end",
