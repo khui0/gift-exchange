@@ -51,15 +51,17 @@
 
 <Modal title="Edit Message" bind:this={modal}>
   <FormField
-    title="Your message"
     length={messageValue.length}
     maxLength={250}
     description="Leave a message for your gifter. This is private and can only be seen by whoever has you as their recipient"
   >
-    <input type="text" class="input w-full" placeholder="Message" bind:value={messageValue} />
+    <textarea class="textarea w-full" rows="3" placeholder="Message" bind:value={messageValue}
+    ></textarea>
   </FormField>
   <FormStatus state={formState}>
     {statusMessage}
   </FormStatus>
-  <button class="btn" onclick={submit}>Save</button>
+  {#snippet buttons()}
+    <button class="btn" onclick={submit}>Save</button>
+  {/snippet}
 </Modal>

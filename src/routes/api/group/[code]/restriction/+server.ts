@@ -12,7 +12,7 @@ export async function PUT({ request, locals, params }) {
 
   const group = (
     await db
-      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
+      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId, closed: swapGroup.closed })
       .from(swapGroup)
       .where(eq(swapGroup.code, code))
   )[0];
@@ -26,6 +26,10 @@ export async function PUT({ request, locals, params }) {
   }
 
   const body = await request.json();
+
+  if (group.closed) {
+    return error(403, "Matches have already been generated");
+  }
 
   if (!body.restrictions || !Array.isArray(body.restrictions)) {
     return error(400, "Missing restrictions");
