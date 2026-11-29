@@ -30,7 +30,7 @@
             editRestrictionsModal.show(member);
           }}
         >
-          Edit Restrictions
+          {joined.group.closed ? "View" : "Edit"} Restrictions
         </button>
         <button
           class="btn"
