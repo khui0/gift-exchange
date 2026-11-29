@@ -13,10 +13,12 @@
     code,
     members,
     restrictions,
+    closed,
   }: {
     code: string;
     members: User[];
     restrictions: Set<string>;
+    closed?: boolean;
   } = $props();
 
   let formState = $state(FormState.Idle);
@@ -62,19 +64,19 @@
   }
 </script>
 
-<Modal title="Edit Restrictions" bind:this={modal}>
+<Modal title="Exclude recipients" bind:this={modal}>
   <p class="text-sm">
-    Select which recipients <b>{currentUser?.name}</b> is allowed to be matched with.
+    Who is <b>{currentUser?.name}</b> allowed to receive as a recipient?
   </p>
   <ul class="flex flex-col gap-2">
     {#each members.filter((user) => user.id !== currentUser?.id) as member (member.id)}
-      <li>
-        <label class="label grid grid-cols-[1fr_auto] gap-2 text-base-content">
-          {member.name}
+      <li class="border-b first:border-t">
+        <label class="label gap-2 leading-loose text-base-content">
           <input
             type="checkbox"
-            class="toggle"
+            class="checkbox"
             checked={!restrictions.has(`${currentUser?.id}->${member.id}`)}
+            disabled={closed}
             onchange={(e) => {
               const key = `${currentUser?.id}->${member.id}`;
               const target = e.target as HTMLInputElement;
@@ -85,6 +87,7 @@
               }
             }}
           />
+          {member.name}
         </label>
       </li>
     {/each}
@@ -92,5 +95,11 @@
   <FormStatus state={formState}>
     {statusMessage}
   </FormStatus>
-  <button class="btn" onclick={submit}>Save</button>
+  {#snippet buttons()}
+    {#if !closed}
+      <button class="btn" onclick={submit}>Save</button>
+    {:else}
+      <button class="btn">Close</button>
+    {/if}
+  {/snippet}
 </Modal>

@@ -30,7 +30,7 @@
             editRestrictionsModal.show(member);
           }}
         >
-          {joined.group.closed ? "View" : "Edit"} Restrictions
+          Exclude Recipients
         </button>
         <button
           class="btn"
@@ -52,6 +52,7 @@
     code={joined.group.code}
     members={joined.members}
     restrictions={joined.restrictions}
+    closed={joined.group.closed || false}
     bind:this={editRestrictionsModal}
   />
 {/if}
