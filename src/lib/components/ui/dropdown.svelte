@@ -3,14 +3,16 @@
 
   let {
     align,
-    accent,
-    ghost,
+    type,
+    widthFit,
+    noPadding,
     body,
     children,
   }: {
     align?: "start" | "center" | "end";
-    accent?: boolean;
-    ghost?: boolean;
+    type?: "accent" | "ghost";
+    widthFit?: boolean;
+    noPadding?: boolean;
     body?: Snippet;
     children?: Snippet;
   } = $props();
@@ -29,8 +31,8 @@
     role="button"
     class={{
       btn: true,
-      "btn-accent": accent,
-      "btn-ghost": ghost,
+      "btn-accent": type === "accent",
+      "btn-ghost": type === "ghost",
     }}
   >
     {@render children?.()}
@@ -38,9 +40,19 @@
   <div
     tabindex="0"
     role="menu"
-    class="dropdown-content card z-50 w-64 border bg-base-100 shadow-md card-sm"
+    class={{
+      "dropdown-content card z-50  border bg-base-100 shadow-md card-sm": true,
+      "w-64": !widthFit,
+      "w-fit": widthFit,
+    }}
   >
-    <div class="card-body flex flex-col">
+    <div
+      class={{
+        "card-body flex flex-col": true,
+        "p-3": !noPadding,
+        "p-0": noPadding,
+      }}
+    >
       {@render body?.()}
     </div>
   </div>

@@ -38,7 +38,7 @@
         <a class="btn btn-accent" href={resolve("/(auth)/register")}>Create Account</a>
         <a class="btn" href={resolve("/(auth)/login")}>Sign In</a>
       {:else}
-        <Dropdown accent align="start">
+        <Dropdown align="start" type="accent">
           <TablerPlus />
           Join Group
           {#snippet body()}
@@ -47,7 +47,7 @@
         </Dropdown>
         <a class="btn" href={resolve("/create")}>Create Group</a>
         <!-- Account dropdown -->
-        <Dropdown ghost align="end">
+        <Dropdown align="end" type="ghost">
           {$session.data?.user.name || "Account"}
           {#snippet body()}
             <AccountDropdownBody />

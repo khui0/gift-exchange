@@ -1,7 +1,7 @@
 <script lang="ts">
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
-  import Dropdown from "#lib/components/ui/dropdown.svelte";
+  import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.ts";
   import { type JoinedGroup } from "#lib/types.ts";
@@ -44,26 +44,20 @@
         <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
       {/if}
       <button class="btn" onclick={share}>Invite</button>
-      <Dropdown align="end">
-        Manage Group
-        {#snippet body()}
-          <div class="flex w-full flex-col gap-2">
-            <button
-              class="btn"
-              onclick={() => {
-                editGroupModal.show(
-                  joined.group.name,
-                  joined.group.description,
-                  joined.group.pattern || 1,
-                );
-              }}
-            >
-              Edit Details
-            </button>
-            <button class="btn" onclick={deleteGroupConfirm.prompt}>Delete Group</button>
-          </div>
-        {/snippet}
-      </Dropdown>
+      <ContextMenu title="Manage Group" align="end">
+        <button
+          onclick={() => {
+            editGroupModal.show(
+              joined.group.name,
+              joined.group.description,
+              joined.group.pattern || 1,
+            );
+          }}
+        >
+          Edit Details
+        </button>
+        <button onclick={deleteGroupConfirm.prompt}>Delete Group</button>
+      </ContextMenu>
     {:else}
       <button class="btn" onclick={share}>Invite</button>
       <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
