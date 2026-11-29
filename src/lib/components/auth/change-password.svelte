@@ -71,4 +71,4 @@
 <FormStatus state={formState}>
   {statusMessage}
 </FormStatus>
-<button class="btn self-start" onclick={changePassword}>Change password</button>
+<button class="btn mt-3 self-start" onclick={changePassword}>Change password</button>

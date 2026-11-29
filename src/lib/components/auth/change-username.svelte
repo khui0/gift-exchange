@@ -34,10 +34,12 @@
 <FormField
   title="Display name"
   description="What do you want to be called? This will be visible to anyone in groups you join"
+  length={newName.length}
+  maxLength={50}
 >
   <input type="text" class="input w-full" placeholder="Your name" bind:value={newName} />
 </FormField>
 <FormStatus state={formState}>
   {statusMessage}
 </FormStatus>
-<button class="btn self-start" onclick={submit}>Set new display name</button>
+<button class="btn mt-3 self-start" onclick={submit}>Set new display name</button>

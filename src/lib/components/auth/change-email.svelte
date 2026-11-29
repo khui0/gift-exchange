@@ -18,13 +18,16 @@
 
   async function changeEmail() {
     const { error } = await authClient.changeEmail({
-      newEmail,
+      newEmail: newEmail.trim(),
       callbackURL: "/",
     });
 
     if (error) {
       formState = FormState.Error;
-      statusMessage = error.message || "";
+      statusMessage =
+        error.code === "VALIDATION_ERROR"
+          ? "Please enter a valid email address."
+          : error.message || "Unable to change your email.";
     } else {
       formState = FormState.Success;
       statusMessage =
@@ -45,4 +48,4 @@
 <FormStatus state={formState}>
   {statusMessage}
 </FormStatus>
-<button class="btn self-start" onclick={changeEmail}>Set new email</button>
+<button class="btn mt-3 self-start" onclick={changeEmail}>Set new email</button>
