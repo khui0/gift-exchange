@@ -1,23 +1,15 @@
 <script lang="ts">
+  import FormField from "#lib/components/form/form-field.svelte";
+  import FormStatus from "#lib/components/ui/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import PatternSelector from "#lib/components/ui/pattern-selector.svelte";
+  import { FormState } from "#lib/types.ts";
   import { refreshAll } from "$app/navigation";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
-  import FormField from "../form/form-field.svelte";
 
   let { code }: { code: string } = $props();
 
-  const FormState = {
-    Idle: 0,
-    Success: 1,
-    Error: 2,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
-
   let formState = $state(FormState.Idle);
-  let errorMessage = $state("");
+  let statusMessage = $state("");
 
   let modal = <Modal>$state();
 
@@ -38,13 +30,13 @@
 
     if (nameValue.length > 100) {
       formState = FormState.Error;
-      errorMessage = "Group name is too long";
+      statusMessage = "Group name is too long";
       return;
     }
 
     if (descriptionValue.length > 250) {
       formState = FormState.Error;
-      errorMessage = "Group description is too long";
+      statusMessage = "Group description is too long";
       return;
     }
 
@@ -59,12 +51,13 @@
 
     if (response.ok) {
       formState = FormState.Success;
+      statusMessage = "Updated";
 
       modal.close();
       refreshAll();
     } else {
       formState = FormState.Error;
-      errorMessage = (await response.json()).message;
+      statusMessage = (await response.json()).message;
     }
   }
 </script>
@@ -94,20 +87,8 @@
   <FormField title="Banner" description="Select a pattern or image" disableClick>
     <PatternSelector bind:value={patternValue} />
   </FormField>
-  {#if formState !== FormState.Idle}
-    <p class="self-stretch text-sm font-medium text-base-content/80">
-      {#if formState === FormState.Error}
-        <span class="text-lg text-error">
-          <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        {errorMessage}
-      {:else if formState === FormState.Success}
-        <span class="text-lg text-success">
-          <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        Updated group information
-      {/if}
-    </p>
-  {/if}
+  <FormStatus state={formState}>
+    {statusMessage}
+  </FormStatus>
   <button class="btn" onclick={submit}>Save</button>
 </Modal>

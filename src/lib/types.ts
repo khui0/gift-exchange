@@ -11,6 +11,7 @@ export const FormState = {
   Idle: 0,
   Success: 1,
   Error: 2,
+  Pending: 3,
 };
 
 export type FormState = (typeof FormState)[keyof typeof FormState];

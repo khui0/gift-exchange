@@ -3,17 +3,8 @@
   import FormField from "#lib/components/form/form-field.svelte";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
-
-  const FormState = {
-    Idle: 0,
-    Loading: 1,
-    Success: 2,
-    Error: 3,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
+  import FormStatus from "#lib/components/ui/form-status.svelte";
+  import { FormState } from "#lib/types.ts";
 
   let email: string = $state("");
   let password: string = $state("");
@@ -21,7 +12,7 @@
   let image: string = $state("");
 
   let formState = $state(FormState.Idle);
-  let errorMessage = $state("");
+  let statusMessage = $state("");
 
   async function register() {
     const code = new URLSearchParams(window.location.search).get("code");
@@ -36,14 +27,16 @@
       },
       {
         onRequest: () => {
-          formState = FormState.Loading;
+          formState = FormState.Pending;
+          statusMessage = "";
         },
         onSuccess: () => {
           formState = FormState.Success;
+          statusMessage = "Check your inbox to verify your email";
         },
         onError: (ctx) => {
           formState = FormState.Error;
-          errorMessage = ctx.error.message;
+          statusMessage = ctx.error.message;
         },
       },
     );
@@ -82,24 +75,12 @@
     bind:value={password}
   />
 </FormField>
-{#if formState !== FormState.Idle}
-  <p class="self-stretch text-sm font-medium text-base-content/80">
-    {#if formState === FormState.Error}
-      <span class="text-lg text-error">
-        <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      {errorMessage}
-    {:else if formState === FormState.Success}
-      <span class="text-lg text-success">
-        <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      Check your inbox to verify your email
-    {/if}
-  </p>
-{/if}
+<FormStatus state={formState}>
+  {statusMessage}
+</FormStatus>
 <div class="mt-4 flex flex-col gap-1 self-stretch text-center">
   <button class="btn btn-accent" onclick={register}>
-    {#if formState === FormState.Loading}
+    {#if formState === FormState.Pending}
       <span class="loading loading-sm loading-spinner"></span>
     {:else}
       Submit

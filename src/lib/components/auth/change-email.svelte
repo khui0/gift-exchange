@@ -1,21 +1,13 @@
 <script lang="ts">
   import { authClient } from "#lib/auth-client.js";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
-  import FormField from "../form/form-field.svelte";
-
-  const FormState = {
-    Idle: 0,
-    Success: 1,
-    Error: 2,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
+  import FormField from "#lib/components/form/form-field.svelte";
+  import FormStatus from "#lib/components/ui/form-status.svelte";
+  import { FormState } from "#lib/types.ts";
 
   const session = authClient.useSession();
 
   let formState = $state(FormState.Idle);
-  let errorMessage = $state("");
+  let statusMessage = $state("");
 
   let newEmail = $state("");
 
@@ -32,9 +24,11 @@
 
     if (error) {
       formState = FormState.Error;
-      errorMessage = error.message || "";
+      statusMessage = error.message || "";
     } else {
       formState = FormState.Success;
+      statusMessage =
+        "An email has been sent to your current email. Check your inbox to confirm the change.";
     }
   }
 </script>
@@ -48,19 +42,7 @@
     bind:value={newEmail}
   />
 </FormField>
-{#if formState !== FormState.Idle}
-  <p class="self-stretch text-sm font-medium text-base-content/80">
-    {#if formState === FormState.Error}
-      <span class="text-lg text-error">
-        <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      {errorMessage}
-    {:else if formState === FormState.Success}
-      <span class="text-lg text-success">
-        <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      An email has been sent to your current email. Check your inbox to confirm the change.
-    {/if}
-  </p>
-{/if}
+<FormStatus state={formState}>
+  {statusMessage}
+</FormStatus>
 <button class="btn self-start" onclick={changeEmail}>Set new email</button>

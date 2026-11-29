@@ -1,21 +1,13 @@
 <script lang="ts">
   import FormField from "#lib/components/form/form-field.svelte";
+  import FormStatus from "#lib/components/ui/form-status.svelte";
   import PatternSelector from "#lib/components/ui/pattern-selector.svelte";
+  import { FormState } from "#lib/types.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
-
-  const FormState = {
-    Idle: 0,
-    Success: 1,
-    Error: 2,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
 
   let formState = $state(FormState.Idle);
-  let errorMessage = $state("");
+  let statusMessage = $state("");
 
   let groupName = $state("");
   let groupDescription = $state("");
@@ -37,11 +29,12 @@
       const group = (await response.json()) as { code: string };
 
       formState = FormState.Success;
+      statusMessage = "Created new group";
 
       goto(resolve("/g/[code]", { code: group.code }));
     } else {
       formState = FormState.Error;
-      errorMessage = (await response.json()).message;
+      statusMessage = (await response.json()).message;
     }
   }
 </script>
@@ -71,21 +64,9 @@
 <FormField title="Banner" description="Select a pattern or image" disableClick>
   <PatternSelector bind:value={groupBanner} />
 </FormField>
-{#if formState !== FormState.Idle}
-  <p class="self-stretch text-sm font-medium text-base-content/80">
-    {#if formState === FormState.Error}
-      <span class="text-lg text-error">
-        <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      {errorMessage}
-    {:else if formState === FormState.Success}
-      <span class="text-lg text-success">
-        <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      New group created
-    {/if}
-  </p>
-{/if}
+<FormStatus state={formState}>
+  {statusMessage}
+</FormStatus>
 <form method="dialog" class="mt-5 flex gap-2">
   <button class="btn btn-accent" onclick={createGroup}>Create</button>
 </form>

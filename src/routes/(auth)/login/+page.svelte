@@ -1,18 +1,10 @@
 <script lang="ts">
   import { authClient } from "#lib/auth-client.js";
+  import FormStatus from "#lib/components/ui/form-status.svelte";
+  import { FormState } from "#lib/types.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import TablerAlertTriangleFilled from "~icons/tabler/alert-triangle-filled";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
-
-  const FormState = {
-    Idle: 0,
-    Error: 1,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
 
   let email: string = $state("");
   let password: string = $state("");
@@ -83,41 +75,27 @@
   <input type="checkbox" bind:checked={rememberMe} class="checkbox checkbox-sm" />
   Remember me
 </label>
-{#if formState === FormState.Error}
-  <p class="self-stretch text-sm font-medium text-base-content/80">
-    {#if errorCode === "EMAIL_NOT_VERIFIED"}
-      <span class="text-lg text-warning">
-        <TablerAlertTriangleFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      Pending email verification.
-      {#if sentVerify}
-        An email has been sent.
-      {:else}
-        <button type="button" class="btn btn-xs" onclick={resendVerifyEmail}>Resend</button>
-      {/if}
-    {:else if errorCode === "INVALID_EMAIL_OR_PASSWORD"}
-      {#if sentReset}
-        <span class="text-lg text-success">
-          <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        If an account with this email exists, an email has been sent.
-      {:else}
-        <span class="text-lg text-error">
-          <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        {errorMessage}
-        <button type="button" class="btn btn-xs" onclick={requestPasswordReset}>
-          Reset Password
-        </button>
-      {/if}
+<FormStatus state={formState}>
+  {#if errorCode === "EMAIL_NOT_VERIFIED"}
+    Pending email verification.
+    {#if sentVerify}
+      An email has been sent.
     {:else}
-      <span class="text-lg text-error">
-        <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      {errorMessage}
+      <button type="button" class="btn btn-xs" onclick={resendVerifyEmail}>Resend</button>
     {/if}
-  </p>
-{/if}
+  {:else if errorCode === "INVALID_EMAIL_OR_PASSWORD"}
+    {#if sentReset}
+      If an account with this email exists, an email has been sent.
+    {:else}
+      {errorMessage}
+      <button type="button" class="btn btn-xs" onclick={requestPasswordReset}>
+        Reset Password
+      </button>
+    {/if}
+  {:else}
+    {errorMessage}
+  {/if}
+</FormStatus>
 <div class="mt-4 flex flex-col gap-2 self-stretch text-center">
   <button class="btn btn-accent" onclick={signIn}>Sign In</button>
   <button

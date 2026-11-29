@@ -1,24 +1,16 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
-  import { goto } from "$app/navigation";
   import { authClient } from "#lib/auth-client.js";
-  import { onMount } from "svelte";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
   import FormField from "#lib/components/form/form-field.svelte";
-
-  const FormState = {
-    Idle: 0,
-    Success: 1,
-    Error: 2,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
+  import FormStatus from "#lib/components/ui/form-status.svelte";
+  import { FormState } from "#lib/types.ts";
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
+  import { onMount } from "svelte";
 
   let token: string | null = $state(null);
 
   let formState = $state(FormState.Idle);
-  let errorMessage = $state("");
+  let statusMessage = $state("");
 
   let newPassword = $state("");
   let confirmPassword = $state("");
@@ -35,7 +27,7 @@
 
     if (confirmPassword !== newPassword) {
       formState = FormState.Error;
-      errorMessage = "Passwords don't match";
+      statusMessage = "Passwords don't match";
       return;
     }
 
@@ -46,9 +38,10 @@
 
     if (error) {
       formState = FormState.Error;
-      errorMessage = error.message || "";
+      statusMessage = error.message || "";
     } else {
       formState = FormState.Success;
+      statusMessage = "Password changed";
     }
   }
 </script>
@@ -76,21 +69,9 @@
     bind:value={confirmPassword}
   />
 </FormField>
-{#if formState !== FormState.Idle}
-  <p class="self-stretch text-sm font-medium text-base-content/80">
-    {#if formState === FormState.Error}
-      <span class="text-lg text-error">
-        <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      {errorMessage}
-    {:else if formState === FormState.Success}
-      <span class="text-lg text-success">
-        <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-      </span>
-      Password has been changed
-    {/if}
-  </p>
-{/if}
+<FormStatus state={formState}>
+  {statusMessage}
+</FormStatus>
 <div class="mt-4 flex flex-col gap-2 self-stretch text-center">
   <button class="btn btn-accent" onclick={resetPassword}>Reset</button>
   <button

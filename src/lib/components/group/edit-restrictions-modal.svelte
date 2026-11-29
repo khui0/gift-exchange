@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { refreshAll } from "$app/navigation";
+  import FormStatus from "#lib/components/ui/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
+  import { FormState } from "#lib/types.ts";
+  import { refreshAll } from "$app/navigation";
 
   interface User {
     id: string;
@@ -19,16 +19,8 @@
     restrictions: Set<string>;
   } = $props();
 
-  const FormState = {
-    Idle: 0,
-    Success: 1,
-    Error: 2,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
-
   let formState = $state(FormState.Idle);
-  let errorMessage = $state("");
+  let statusMessage = $state("");
 
   let modal = <Modal>$state();
 
@@ -36,6 +28,7 @@
 
   export function show(user: User) {
     formState = FormState.Idle;
+
     currentUser = user;
     modal.show();
   }
@@ -58,12 +51,13 @@
 
     if (response.ok) {
       formState = FormState.Success;
+      statusMessage = "Updated";
 
       modal.close();
       refreshAll();
     } else {
       formState = FormState.Error;
-      errorMessage = (await response.json()).message;
+      statusMessage = (await response.json()).message;
     }
   }
 </script>
@@ -95,20 +89,8 @@
       </li>
     {/each}
   </ul>
-  {#if formState !== FormState.Idle}
-    <p class="self-stretch text-sm font-medium text-base-content/80">
-      {#if formState === FormState.Error}
-        <span class="text-lg text-error">
-          <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        {errorMessage}
-      {:else if formState === FormState.Success}
-        <span class="text-lg text-success">
-          <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        Saved restrictions
-      {/if}
-    </p>
-  {/if}
+  <FormStatus state={formState}>
+    {statusMessage}
+  </FormStatus>
   <button class="btn" onclick={submit}>Save</button>
 </Modal>

@@ -3,16 +3,9 @@
   import FormStatus from "#lib/components/ui/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { refreshAll } from "$app/navigation";
+  import { FormState } from "#lib/types.ts";
 
   let { code }: { code: string } = $props();
-
-  const FormState = {
-    Idle: 0,
-    Success: 1,
-    Error: 2,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
 
   let formState = $state(FormState.Idle);
   let statusMessage = $state("");
