@@ -49,7 +49,7 @@
   }
 </script>
 
-<Modal title="Edit Message" bind:this={modal}>
+<Modal title="Edit message" bind:this={modal}>
   <FormField
     length={messageValue.length}
     maxLength={250}
