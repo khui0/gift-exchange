@@ -14,7 +14,6 @@ export async function load({ locals, params }) {
     await db
       .select({
         name: swapGroup.name,
-        description: swapGroup.description,
         pattern: swapGroup.pattern,
         code: swapGroup.code,
         closed: swapGroup.closed,
@@ -23,121 +22,116 @@ export async function load({ locals, params }) {
       .where(eq(swapGroup.code, params.code))
   )[0];
 
-  if (locals.user && locals.session) {
-    const group = (
-      await db
-        .select({
-          id: swapGroup.id,
-          createdAt: swapGroup.createdAt,
-          updatedAt: swapGroup.updatedAt,
-          name: swapGroup.name,
-          description: swapGroup.description,
-          pattern: swapGroup.pattern,
-          code: swapGroup.code,
-          closed: swapGroup.closed,
-          owner: {
-            name: user.name,
-            id: user.id,
-          },
-        })
-        .from(swapGroup)
-        .leftJoin(swapGroupMember, eq(swapGroupMember.groupId, swapGroup.id))
-        .leftJoin(user, eq(swapGroup.ownerId, user.id))
-        .where(
-          and(
-            eq(swapGroup.code, params.code),
-            or(eq(swapGroup.ownerId, locals.user.id), eq(swapGroupMember.userId, locals.user.id)),
-          ),
-        )
-    )[0];
+  if (!basic) {
+    throw error(404, "Group not found");
+  }
 
-    if (!group) {
-      return {
-        name: basic.name,
-        code: basic.code,
-        closed: basic.closed || false,
-        pattern: basic.pattern || 1,
-      };
-    }
+  const publicData = {
+    name: basic.name,
+    code: basic.code,
+    closed: basic.closed ?? false,
+    pattern: basic.pattern ?? 1,
+  };
 
-    const members = await db
+  // Return public data if request is unauthenticated
+  if (!locals.user || !locals.session) {
+    return publicData;
+  }
+
+  const group = (
+    await db
+      .select({
+        id: swapGroup.id,
+        createdAt: swapGroup.createdAt,
+        updatedAt: swapGroup.updatedAt,
+        name: swapGroup.name,
+        description: swapGroup.description,
+        pattern: swapGroup.pattern,
+        code: swapGroup.code,
+        closed: swapGroup.closed,
+        owner: {
+          name: user.name,
+          id: user.id,
+        },
+      })
+      .from(swapGroup)
+      .leftJoin(swapGroupMember, eq(swapGroupMember.groupId, swapGroup.id))
+      .leftJoin(user, eq(swapGroup.ownerId, user.id))
+      .where(
+        and(
+          eq(swapGroup.code, params.code),
+          or(eq(swapGroup.ownerId, locals.user.id), eq(swapGroupMember.userId, locals.user.id)),
+        ),
+      )
+  )[0];
+
+  if (!group) {
+    return publicData;
+  }
+
+  const members = await db
+    .select({
+      id: user.id,
+      name: user.name,
+    })
+    .from(swapGroupMember)
+    .innerJoin(user, eq(swapGroupMember.userId, user.id))
+    .where(eq(swapGroupMember.groupId, group.id))
+    .orderBy(asc(user.name));
+
+  const self = (
+    await db
       .select({
         id: user.id,
         name: user.name,
+        message: swapGroupMember.message,
       })
       .from(swapGroupMember)
       .innerJoin(user, eq(swapGroupMember.userId, user.id))
-      .where(eq(swapGroupMember.groupId, group.id))
-      .orderBy(asc(user.name));
+      .where(and(eq(swapGroupMember.groupId, group.id), eq(swapGroupMember.userId, locals.user.id)))
+  )[0];
 
-    const self = (
-      await db
-        .select({
-          id: user.id,
-          name: user.name,
-          message: swapGroupMember.message,
-        })
-        .from(swapGroupMember)
-        .innerJoin(user, eq(swapGroupMember.userId, user.id))
-        .where(
-          and(eq(swapGroupMember.groupId, group.id), eq(swapGroupMember.userId, locals.user.id)),
-        )
-    )[0];
+  const isOwner = group.owner?.id === locals.user.id;
 
-    const restrictions = new Set(
-      (
-        await db
-          .select()
-          .from(swapGroupRestriction)
-          .where(eq(swapGroupRestriction.groupId, group.id))
-      ).map((item) => `${item.senderId}->${item.recipientId}`),
-    );
+  const restrictions = isOwner
+    ? new Set(
+        (
+          await db
+            .select()
+            .from(swapGroupRestriction)
+            .where(eq(swapGroupRestriction.groupId, group.id))
+        ).map((item) => `${item.senderId}->${item.recipientId}`),
+      )
+    : null;
 
-    const match = (
-      await db
-        .select({
-          id: swapGroupMatch.recipientId,
-          name: user.name,
-          message: swapGroupMember.message,
-        })
-        .from(swapGroupMatch)
-        .innerJoin(user, eq(swapGroupMatch.recipientId, user.id))
-        // Fix: prevent recipient messages from being read from another group.
-        .innerJoin(
-          swapGroupMember,
-          and(
-            eq(swapGroupMatch.recipientId, swapGroupMember.userId),
-            eq(swapGroupMatch.groupId, swapGroupMember.groupId),
-          ),
-        )
-        .where(
-          and(eq(swapGroupMatch.groupId, group.id), eq(swapGroupMatch.senderId, locals.user.id)),
-        )
-    )[0];
+  const match = (
+    await db
+      .select({
+        id: swapGroupMatch.recipientId,
+        name: user.name,
+        message: swapGroupMember.message,
+      })
+      .from(swapGroupMatch)
+      .innerJoin(user, eq(swapGroupMatch.recipientId, user.id))
+      // Fix: prevent recipient messages from being read from another group.
+      .innerJoin(
+        swapGroupMember,
+        and(
+          eq(swapGroupMatch.recipientId, swapGroupMember.userId),
+          eq(swapGroupMatch.groupId, swapGroupMember.groupId),
+        ),
+      )
+      .where(and(eq(swapGroupMatch.groupId, group.id), eq(swapGroupMatch.senderId, locals.user.id)))
+  )[0];
 
-    return {
-      joined: {
-        group,
-        self,
-        members: members.map((user) => ({
-          id: user.id,
-          name: user.name,
-        })),
-        restrictions: group.owner?.id === locals.user.id ? restrictions : null,
-        isOwner: group.owner?.id === locals.user.id,
-        match: match ? match : null,
-      },
-    };
-  } else {
-    if (basic) {
-      return {
-        name: basic.name,
-        code: basic.code,
-        closed: basic.closed || false,
-        pattern: basic.pattern || 1,
-      };
-    } else {
-      throw error(404, "Group not found");
-    }
-  }
+  return {
+    joined: {
+      group,
+      self,
+      members,
+      restrictions,
+      isOwner: isOwner,
+      match: match ?? null,
+    },
+  };
 }
