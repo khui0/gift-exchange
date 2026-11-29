@@ -55,8 +55,8 @@ export async function load({ locals, params }) {
       return {
         name: basic.name,
         code: basic.code,
-        closed: basic.closed,
-        pattern: basic.pattern,
+        closed: basic.closed || false,
+        pattern: basic.pattern || 1,
       };
     }
 
@@ -132,8 +132,8 @@ export async function load({ locals, params }) {
       return {
         name: basic.name,
         code: basic.code,
-        closed: basic.closed,
-        pattern: basic.pattern,
+        closed: basic.closed || false,
+        pattern: basic.pattern || 1,
       };
     } else {
       throw error(404, "Group not found");

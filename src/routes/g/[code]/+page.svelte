@@ -1,6 +1,5 @@
 <script lang="ts">
   import { authClient } from "#lib/auth-client.js";
-  import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import EditMessageModal from "#lib/components/group/edit-message-modal.svelte";
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
   import Alert from "#lib/components/ui/alert.svelte";
@@ -9,17 +8,11 @@
   import Modal from "#lib/components/ui/modal.svelte";
   import UserCard from "#lib/components/ui/user-card.svelte";
   import { APP_NAME } from "#lib/meta.js";
-  import { goto, refreshAll } from "$app/navigation";
-  import { resolve } from "$app/paths";
+  import { FormState } from "#lib/types.ts";
   import type { PageProps } from "./$types";
-
-  const FormState = {
-    Idle: 0,
-    Success: 1,
-    Error: 2,
-  };
-
-  type FormState = (typeof FormState)[keyof typeof FormState];
+  import Anonymous from "./anonymous.svelte";
+  import ControlsBar from "./controls-bar.svelte";
+  import { removeUser } from "./group-actions";
 
   let formState = $state(FormState.Idle);
   let errorMessage = $state("");
@@ -29,80 +22,13 @@
   const session = authClient.useSession();
 
   let editMessageModal = <EditMessageModal>$state();
-  let editGroupModal = <EditGroupModal>$state();
   let editRestrictionsModal = <EditRestrictionsModal>$state();
   let matchModal = <Modal>$state();
-  let deleteGroupConfirm = <Confirm>$state();
   let deleteUserConfirm = <Confirm>$state();
-  let leaveGroupConfirm = <Confirm>$state();
-  let generateMatchesConfirm = <Confirm>$state();
-  let resetMatchesConfirm = <Confirm>$state();
 
   let self = $derived(data.joined?.members.find((m) => m.id === $session.data?.user.id));
 
-  async function deleteGroup() {
-    if (!data.joined || !data.joined.isOwner) return;
-
-    const response = await fetch(`/api/group/${data.joined.group.code}`, {
-      method: "DELETE",
-    });
-
-    if (response.ok) {
-      goto(resolve("/"));
-    }
-  }
-
   let currentUserIdToRemove: { id: string; name: string } | null = $state(null);
-
-  async function removeUser(userId: string) {
-    if (!data.joined) return;
-
-    const response = await fetch(`/api/group/${data.joined.group.code}/user`, {
-      method: "DELETE",
-      body: JSON.stringify({
-        userId,
-      }),
-    });
-
-    if (response.ok) {
-      refreshAll();
-    }
-  }
-
-  async function leaveGroup() {
-    if (!data.joined) return;
-
-    await removeUser(data.joined.self.id);
-  }
-
-  async function generateMatches() {
-    if (!data.joined || !data.joined.isOwner) return;
-
-    const response = await fetch(`/api/group/${data.joined.group.code}/match`, {
-      method: "POST",
-    });
-
-    if (response.ok) {
-      formState = FormState.Success;
-
-      refreshAll();
-    } else {
-      formState = FormState.Error;
-      errorMessage = (await response.json()).message;
-    }
-  }
-
-  async function resetMatches() {
-    if (!data.joined || !data.joined.isOwner) return;
-
-    const response = await fetch(`/api/group/${data.joined.group.code}/match`, {
-      method: "DELETE",
-    });
-
-    if (response.ok) {
-      refreshAll();
-    }
-  }
 </script>
 
 <svelte:head>
@@ -118,87 +44,14 @@
 </svelte:head>
 
 {#if !data.joined}
-  <GroupBanner name={data.name} pattern={data.pattern || 1} />
-  <div class="mt-5 flex flex-col items-center gap-5 text-center">
-    {#if $session.data === null}
-      <p>Create a {APP_NAME} account to join this group</p>
-      <div class="flex gap-2">
-        <a
-          class="btn btn-accent"
-          href={resolve(`/(auth)/register?${new URLSearchParams({ code: data.code })}`)}
-        >
-          Get Started
-        </a>
-        <a
-          class="btn btn-ghost"
-          href={resolve(`/(auth)/login?${new URLSearchParams({ code: data.code })}`)}
-        >
-          Sign into existing account
-        </a>
-      </div>
-    {:else if !data.closed}
-      <p>This group is open! Join before matches are picked</p>
-      <button
-        class="btn btn-accent"
-        onclick={async () => {
-          const response = await fetch(`/api/group/${data.code}/user`, {
-            method: "POST",
-          });
-          if (response.ok) {
-            refreshAll();
-          }
-        }}
-      >
-        Join Group
-      </button>
-    {:else}
-      <button class="btn" disabled>Group Closed</button>
-    {/if}
-  </div>
+  <Anonymous {...data} />
 {:else}
   <GroupBanner
     name={data.joined.group.name}
     description={data.joined.group.description}
     pattern={data.joined.group.pattern || 1}
   />
-  <div class="mt-2 flex flex-wrap justify-between gap-2">
-    <div class="flex flex-wrap gap-2">
-      <button
-        class="btn"
-        onclick={() => {
-          navigator.clipboard.writeText(data.joined.group.code);
-        }}
-      >
-        Copy Group Code
-      </button>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      {#if data.joined.isOwner}
-        {#if !data.joined.group.closed}
-          <button class="btn btn-accent" onclick={generateMatchesConfirm.prompt}>
-            Generate Matches
-          </button>
-        {:else}
-          <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
-        {/if}
-        <button
-          class="btn"
-          onclick={() => {
-            editGroupModal.show(
-              data.joined.group.name,
-              data.joined.group.description,
-              data.joined.group.pattern || 1,
-            );
-          }}
-        >
-          Edit Group Details
-        </button>
-        <button class="btn" onclick={deleteGroupConfirm.prompt}>Delete Group</button>
-      {:else}
-        <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
-      {/if}
-    </div>
-  </div>
+  <ControlsBar joined={data.joined} />
   <h2 class="mt-5">Details</h2>
   <section class="mt-3 *:mb-3">
     {#if data.joined.isOwner}
@@ -289,8 +142,6 @@
 
   <EditMessageModal code={data.joined.group.code} bind:this={editMessageModal} />
 
-  <EditGroupModal code={data.joined.group.code} bind:this={editGroupModal} />
-
   {#if data.joined.restrictions}
     <EditRestrictionsModal
       code={data.joined.group.code}
@@ -323,15 +174,6 @@
 {/if}
 
 <Confirm
-  bind:this={deleteGroupConfirm}
-  title="Delete this group?"
-  body="This action is irreversible. Everyone will be removed from the group"
-  action="Delete"
-  destructive
-  onaccept={deleteGroup}
-/>
-
-<Confirm
   bind:this={deleteUserConfirm}
   title="Kick {currentUserIdToRemove?.name}?"
   body="They will not be notified"
@@ -339,33 +181,7 @@
   destructive
   onaccept={() => {
     if (currentUserIdToRemove === null) return;
-    removeUser(currentUserIdToRemove.id);
+    removeUser(data.joined?.group.code || "", currentUserIdToRemove.id);
     currentUserIdToRemove = null;
   }}
 />
-
-<Confirm
-  bind:this={leaveGroupConfirm}
-  title="Leave this group?"
-  body="You will not be able to rejoin once matches are picked"
-  action="Leave"
-  destructive
-  onaccept={leaveGroup}
-></Confirm>
-
-<Confirm
-  bind:this={generateMatchesConfirm}
-  title="Generate matches?"
-  body="This will generate random matches and notify all members via email. Make sure your restrictions are properly set before doing so"
-  action="Generate"
-  onaccept={generateMatches}
-></Confirm>
-
-<Confirm
-  bind:this={resetMatchesConfirm}
-  title="Reset matches?"
-  body="This will reopen the group, allowing anyone to join. Members will no longer be able to see their existing recipient"
-  action="Reset"
-  destructive
-  onaccept={resetMatches}
-></Confirm>
