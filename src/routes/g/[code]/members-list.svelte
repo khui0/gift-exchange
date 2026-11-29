@@ -22,10 +22,7 @@
 
 <ul class="mt-3 flex flex-col gap-2">
   {#each joined.members.filter((m) => m.id !== $session.data?.user.id) as member (member.id)}
-    <UserCard
-      name={member.name}
-      message={member.hiddenMessage ? "Message hidden" : member.message || "No message"}
-    >
+    <UserCard name={member.name}>
       {#if joined.isOwner}
         <button
           class="btn"

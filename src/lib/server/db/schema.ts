@@ -97,7 +97,7 @@ export const swapGroupMember = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     message: text("message").notNull(),
-    hiddenMessage: boolean("hidden_message").notNull(),
+    hiddenMessage: boolean("hidden_message").default(true).notNull(),
   },
   (table) => [uniqueIndex("unique_member_per_group").on(table.groupId, table.userId)],
 );

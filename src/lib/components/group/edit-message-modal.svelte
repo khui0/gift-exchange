@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { refreshAll } from "$app/navigation";
+  import FormField from "#lib/components/form/form-field.svelte";
+  import FormStatus from "#lib/components/ui/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
-  import TablerCircleCheckFilled from "~icons/tabler/circle-check-filled";
-  import TablerExclamationCircleFilled from "~icons/tabler/exclamation-circle-filled";
+  import { refreshAll } from "$app/navigation";
 
   let { code }: { code: string } = $props();
 
@@ -15,17 +15,15 @@
   type FormState = (typeof FormState)[keyof typeof FormState];
 
   let formState = $state(FormState.Idle);
-  let errorMessage = $state("");
+  let statusMessage = $state("");
 
   let modal = <Modal>$state();
 
   let messageValue = $state("");
-  let hiddenValue = $state(false);
 
-  export function show(message: string, hidden: boolean) {
+  export function show(message: string) {
     formState = FormState.Idle;
     messageValue = message;
-    hiddenValue = hidden;
     modal.show();
   }
 
@@ -34,7 +32,7 @@
 
     if (messageValue.length > 250) {
       formState = FormState.Error;
-      errorMessage = "Message is too long";
+      statusMessage = "Message is too long";
       return;
     }
 
@@ -42,54 +40,33 @@
       method: "PATCH",
       body: JSON.stringify({
         message: messageValue,
-        hidden: hiddenValue,
       }),
     });
 
     if (response.ok) {
       formState = FormState.Success;
+      statusMessage = "Updated message";
 
       modal.close();
       refreshAll();
     } else {
       formState = FormState.Error;
-      errorMessage = (await response.json()).message;
+      statusMessage = (await response.json()).message;
     }
   }
 </script>
 
 <Modal title="Edit Message" bind:this={modal}>
-  <input type="text" class="input w-full" placeholder="Message" bind:value={messageValue} />
-  <p
-    class={{
-      "text-end text-xs font-semibold text-base-content/50": true,
-      "text-error": messageValue.length > 250,
-    }}
+  <FormField
+    title="Your message"
+    length={messageValue.length}
+    maxLength={250}
+    description="Leave a message for your gifter. This is private and can only be seen by whoever has you as their recipient"
   >
-    {messageValue.length}/250
-  </p>
-  <label class="label text-sm text-wrap select-none">
-    <input type="checkbox" bind:checked={hiddenValue} class="toggle toggle-sm" />
-    Hide message ({#if hiddenValue}
-      only visible to your gifter
-    {:else}
-      visible to everyone
-    {/if})
-  </label>
-  {#if formState !== FormState.Idle}
-    <p class="self-stretch text-sm font-medium text-base-content/80">
-      {#if formState === FormState.Error}
-        <span class="text-lg text-error">
-          <TablerExclamationCircleFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        {errorMessage}
-      {:else if formState === FormState.Success}
-        <span class="text-lg text-success">
-          <TablerCircleCheckFilled class="inline h-[1em] w-[1em] align-middle" />
-        </span>
-        Updated my message
-      {/if}
-    </p>
-  {/if}
+    <input type="text" class="input w-full" placeholder="Message" bind:value={messageValue} />
+  </FormField>
+  <FormStatus state={formState}>
+    {statusMessage}
+  </FormStatus>
   <button class="btn" onclick={submit}>Save</button>
 </Modal>

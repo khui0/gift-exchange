@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { authClient } from "#lib/auth-client.ts";
   import Alert from "#lib/components/ui/alert.svelte";
   import GroupBanner from "#lib/components/ui/group-banner.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
@@ -11,10 +10,6 @@
   import SelfCard from "./self-card.svelte";
 
   let { data }: PageProps = $props();
-
-  const session = authClient.useSession();
-
-  let self = $derived(data.joined?.members.find((m) => m.id === $session.data?.user.id));
 
   let resultsModal = <Modal>$state();
 </script>
@@ -64,9 +59,9 @@
         </div>
       </Alert>
     {/if}
-    {#if !self?.message}
+    {#if !data.joined.self.message}
       <Alert type="info">
-        <p>Set a message for everyone (or just your gifter) to see!</p>
+        <p>Consider leaving a message for your gifter</p>
       </Alert>
     {/if}
   </section>
@@ -80,9 +75,7 @@
   <Modal bind:this={resultsModal} title="You'll be gifting to...">
     {#if data.joined.match !== null}
       <p class="my-2 text-4xl font-semibold">{data.joined.match.name}</p>
-      <p class="text-sm text-base-content/50">
-        They left this message{data.joined.match.hiddenMessage ? " (only you can see this)" : ""}:
-      </p>
+      <p class="text-sm text-base-content/50">Message to you:</p>
       <p>
         <span class="italic">
           {data.joined.match.message ? `"${data.joined.match.message}"` : ""}

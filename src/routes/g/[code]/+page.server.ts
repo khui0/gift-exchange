@@ -64,8 +64,6 @@ export async function load({ locals, params }) {
       .select({
         id: user.id,
         name: user.name,
-        message: swapGroupMember.message,
-        hiddenMessage: swapGroupMember.hiddenMessage,
       })
       .from(swapGroupMember)
       .innerJoin(user, eq(swapGroupMember.userId, user.id))
@@ -78,7 +76,6 @@ export async function load({ locals, params }) {
           id: user.id,
           name: user.name,
           message: swapGroupMember.message,
-          hiddenMessage: swapGroupMember.hiddenMessage,
         })
         .from(swapGroupMember)
         .innerJoin(user, eq(swapGroupMember.userId, user.id))
@@ -126,8 +123,6 @@ export async function load({ locals, params }) {
         members: members.map((user) => ({
           id: user.id,
           name: user.name,
-          message: user.hiddenMessage ? "" : user.message,
-          hiddenMessage: user.hiddenMessage,
         })),
         restrictions: group.owner?.id === locals.user.id ? restrictions : null,
         isOwner: group.owner?.id === locals.user.id,
