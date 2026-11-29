@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EditPostModal from "#lib/components/group/edit-post-modal.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import ExpandableText from "#lib/components/ui/expandable-text.svelte";
   import type { JoinedGroup } from "#lib/types.ts";
@@ -12,6 +13,8 @@
     count?: number;
     joined: JoinedGroup;
   } = $props();
+
+  let editPostModal = <EditPostModal>$state();
 </script>
 
 <ul class="mt-3 flex flex-col gap-2">
@@ -27,7 +30,12 @@
               : dayjs(post.createdAt).fromNow()}
           </span>
           {#if !dayjs(post.createdAt).isSame(dayjs(post.updatedAt))}
-            <span class="text-base-content/50">(edited)</span>
+            <span
+              class="text-base-content/50"
+              title="Edited on {dayjs(post.updatedAt).format('llll')}"
+            >
+              (edited)
+            </span>
           {/if}
         </p>
         {#if self || joined.isOwner}
@@ -35,7 +43,11 @@
             <DotsVerticalIcon />
             {#snippet body()}
               {#if self}
-                <button>Edit</button>
+                <button
+                  onclick={() => {
+                    editPostModal.show(post.id, post.message);
+                  }}>Edit</button
+                >
               {/if}
               <button>Delete</button>
             {/snippet}
@@ -46,3 +58,5 @@
     </li>
   {/each}
 </ul>
+
+<EditPostModal bind:this={editPostModal} code={joined.group.code} />
