@@ -6,14 +6,16 @@
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
 
   let {
+    count,
     joined,
   }: {
+    count?: number;
     joined: JoinedGroup;
   } = $props();
 </script>
 
 <ul class="mt-3 flex flex-col gap-2">
-  {#each joined.posts as post (post.id)}
+  {#each count ? joined.posts.slice(0, count) : joined.posts as post (post.id)}
     {@const self = post.userId === joined.self.id}
     <li class="flex flex-col py-2">
       <div class="flex justify-between gap-2">

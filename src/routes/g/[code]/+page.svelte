@@ -1,7 +1,6 @@
 <script lang="ts">
   import GroupBanner from "#lib/components/group/group-banner.svelte";
   import Alert from "#lib/components/ui/alert.svelte";
-  import ExpandableSection from "#lib/components/ui/expandable-section.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import type { PageProps } from "./$types";
@@ -15,6 +14,7 @@
   let { data }: PageProps = $props();
 
   let resultsModal = <Modal>$state();
+  let postsModal = <Modal>$state();
 </script>
 
 <svelte:head>
@@ -42,9 +42,13 @@
     <section>
       <h2>Feed</h2>
       <AlertsList joined={data.joined} {resultsModal} />
-      <ExpandableSection>
+      <div class="hidden sm:block">
         <PostsList joined={data.joined} />
-      </ExpandableSection>
+      </div>
+      <div class="sm:hidden">
+        <PostsList joined={data.joined} count={3} />
+        <button class="btn mt-3" onclick={postsModal.show}>View All Posts</button>
+      </div>
     </section>
     <section>
       <h2>You</h2>
@@ -71,5 +75,9 @@
         </p>
       </Alert>
     {/if}
+  </Modal>
+
+  <Modal bind:this={postsModal} title="Posts">
+    <PostsList joined={data.joined} />
   </Modal>
 {/if}
