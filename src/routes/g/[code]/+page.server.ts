@@ -91,7 +91,7 @@ export async function load({ locals, params }) {
     .from(swapGroupPost)
     .leftJoin(user, eq(swapGroupPost.userId, user.id))
     .where(eq(swapGroupPost.groupId, group.id))
-    .orderBy(desc(swapGroupPost.updatedAt));
+    .orderBy(desc(swapGroupPost.createdAt));
 
   const self = (
     await db

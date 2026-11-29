@@ -8,6 +8,8 @@
   import ControlsBar from "./controls-bar.svelte";
   import MembersList from "./members-list.svelte";
   import SelfCard from "./self-card.svelte";
+  import PostsList from "./posts-list.svelte";
+  import AlertsList from "./alerts-list.svelte";
 
   let { data }: PageProps = $props();
 
@@ -35,40 +37,19 @@
     pattern={data.joined.group.pattern || 1}
   />
   <ControlsBar joined={data.joined} />
-  <h2 class="mt-5">Details</h2>
-  <section class="mt-3 *:mb-3">
-    {#if !data.joined.group.closed}
-      {#if !data.joined.isOwner}
-        <Alert type="info">
-          <p>
-            Matches haven't been picked yet! We'll send you an email when you receive your match
-          </p>
-        </Alert>
-      {:else}
-        <Alert type="info">
-          <p>Group is currently joinable. Generating matches will close the group</p>
-        </Alert>
-      {/if}
-    {:else}
-      <Alert type="info">
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p>Matches have been picked!</p>
-          <button class="btn btn-accent btn-sm" onclick={resultsModal.show}>
-            View Your Recipient
-          </button>
-        </div>
-      </Alert>
-    {/if}
-    {#if !data.joined.self.message}
-      <Alert type="info">
-        <p>Consider leaving a message for your gifter</p>
-      </Alert>
-    {/if}
-  </section>
-  <h2 class="mt-5">Yourself</h2>
-  <SelfCard joined={data.joined} />
-  <h2 class="mt-5">Group members</h2>
-  <MembersList joined={data.joined} />
+  <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-[4fr_3fr]">
+    <section>
+      <h2>Feed</h2>
+      <AlertsList joined={data.joined} {resultsModal} />
+      <PostsList joined={data.joined} />
+    </section>
+    <section>
+      <h2>You</h2>
+      <SelfCard joined={data.joined} />
+      <h2 class="mt-5">Group members</h2>
+      <MembersList joined={data.joined} />
+    </section>
+  </div>
 {/if}
 
 {#if data.joined}

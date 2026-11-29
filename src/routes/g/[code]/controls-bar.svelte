@@ -36,7 +36,7 @@
 
 <div class="mt-2 flex flex-wrap justify-between gap-2">
   <div class="flex flex-wrap gap-2">
-    <button class="btn btn-accent" onclick={createPostModal.show}>Post</button>
+    <button class="btn btn-accent" onclick={createPostModal.show}>Create Post</button>
   </div>
   <div class="flex flex-wrap gap-2">
     {#if joined.isOwner}
