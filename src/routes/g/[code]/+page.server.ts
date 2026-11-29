@@ -99,7 +99,6 @@ export async function load({ locals, params }) {
           id: swapGroupMatch.recipientId,
           name: user.name,
           message: swapGroupMember.message,
-          hiddenMessage: swapGroupMember.hiddenMessage,
         })
         .from(swapGroupMatch)
         .innerJoin(user, eq(swapGroupMatch.recipientId, user.id))

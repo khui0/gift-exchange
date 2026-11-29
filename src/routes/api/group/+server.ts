@@ -51,17 +51,13 @@ export async function POST({ request, locals }) {
     groupId,
     userId: locals.user.id,
     message: "",
-    hiddenMessage: false,
   });
 
   return Response.json({ code }, { status: 201 });
 }
 
-// Source - https://stackoverflow.com/a/1349426
-// Posted by csharptest.net, modified by community. See post 'Timeline' for change history
-// Retrieved 2025-11-09, License - CC BY-SA 4.0
-
 function generateCode(length: number): string {
+  // https://stackoverflow.com/a/1349426
   let result = "";
   const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   const charactersLength = characters.length;

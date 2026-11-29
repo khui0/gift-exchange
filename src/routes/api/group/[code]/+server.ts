@@ -3,6 +3,7 @@ import { swapGroup } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 
+// Get group info
 export async function GET({ locals, params }) {
   if (!locals.session || !locals.user) {
     return error(401, "Unauthorized");

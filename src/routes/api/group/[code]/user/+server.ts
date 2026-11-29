@@ -32,7 +32,6 @@ export async function POST({ locals, params }) {
       groupId: group.groupId,
       userId: locals.user.id,
       message: "",
-      hiddenMessage: false,
     })
     .onConflictDoNothing();
 
@@ -71,7 +70,6 @@ export async function PATCH({ request, locals, params }) {
       .update(swapGroupMember)
       .set({
         message: body.message || "",
-        hiddenMessage: body.hidden,
       })
       .where(
         and(eq(swapGroupMember.groupId, group.groupId), eq(swapGroupMember.userId, locals.user.id)),

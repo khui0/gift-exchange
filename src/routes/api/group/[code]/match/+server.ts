@@ -12,6 +12,7 @@ import { swap } from "./swap.js";
 import { sendGroupNotification } from "#lib/server/email.js";
 import { APP_URL } from "$app/env/private";
 
+// Generate group matches
 export async function POST({ locals, params }) {
   if (!locals.session || !locals.user) {
     return error(401, "Unauthorized");
@@ -45,7 +46,6 @@ export async function POST({ locals, params }) {
       name: user.name,
       email: user.email,
       message: swapGroupMember.message,
-      hiddenMessage: swapGroupMember.hiddenMessage,
     })
     .from(swapGroupMember)
     .innerJoin(user, eq(swapGroupMember.userId, user.id))
@@ -102,6 +102,7 @@ export async function POST({ locals, params }) {
   }
 }
 
+// Reset group matches
 export async function DELETE({ locals, params }) {
   if (!locals.session || !locals.user) {
     return error(401, "Unauthorized");
