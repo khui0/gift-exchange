@@ -1,16 +1,16 @@
 <script lang="ts">
-  import Alert from "#lib/components/ui/alert.svelte";
   import GroupBanner from "#lib/components/group/group-banner.svelte";
+  import Alert from "#lib/components/ui/alert.svelte";
+  import ExpandableSection from "#lib/components/ui/expandable-section.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import type { PageProps } from "./$types";
+  import AlertsList from "./alerts-list.svelte";
   import Anonymous from "./anonymous.svelte";
   import ControlsBar from "./controls-bar.svelte";
   import MembersList from "./members-list.svelte";
-  import SelfCard from "./self-card.svelte";
   import PostsList from "./posts-list.svelte";
-  import AlertsList from "./alerts-list.svelte";
-  import ViewMore from "#lib/components/ui/view-more.svelte";
+  import SelfCard from "./self-card.svelte";
 
   let { data }: PageProps = $props();
 
@@ -42,9 +42,9 @@
     <section>
       <h2>Feed</h2>
       <AlertsList joined={data.joined} {resultsModal} />
-      <ViewMore action="Show All Posts">
+      <ExpandableSection>
         <PostsList joined={data.joined} />
-      </ViewMore>
+      </ExpandableSection>
     </section>
     <section>
       <h2>You</h2>

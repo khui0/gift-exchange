@@ -1,5 +1,6 @@
 <script lang="ts">
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
+  import ExpandableText from "#lib/components/ui/expandable-text.svelte";
   import type { JoinedGroup } from "#lib/types.ts";
   import dayjs from "dayjs";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
@@ -16,7 +17,7 @@
     {@const self = post.userId === joined.self.id}
     <li class="flex flex-col py-2">
       <div class="flex justify-between gap-2">
-        <p class="inline-flex gap-3">
+        <p class="inline-flex flex-wrap gap-x-3">
           <span class="font-semibold">{post.name}</span>
           <span class="text-base-content/50" title={dayjs(post.createdAt).format("llll")}>
             {dayjs(post.createdAt).isBefore(dayjs().subtract(1, "week"))
@@ -39,7 +40,7 @@
           </ContextMenu>
         {/if}
       </div>
-      <p class="whitespace-pre-line">{post.message.trim()}</p>
+      <ExpandableText value={post.message} />
     </li>
   {/each}
 </ul>

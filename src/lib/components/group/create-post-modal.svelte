@@ -12,11 +12,13 @@
 
   let modal = <Modal>$state();
 
+  let inputElement = <HTMLTextAreaElement>$state();
   let postValue = $state("");
 
   export function show() {
     formState = FormState.Idle;
     modal.show();
+    inputElement.focus();
   }
 
   async function submit(e: Event) {
@@ -59,6 +61,7 @@
       class="textarea w-full"
       rows="5"
       placeholder="What's on your mind?"
+      bind:this={inputElement}
       bind:value={postValue}
     ></textarea>
   </FormField>
