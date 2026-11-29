@@ -29,7 +29,7 @@
     }
 
     const response = await fetch(`/api/group/${code}/post`, {
-      method: "PATCH",
+      method: "POST",
       body: JSON.stringify({
         message: postValue,
       }),

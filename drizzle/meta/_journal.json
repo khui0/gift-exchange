@@ -15,6 +15,20 @@
       "when": 1795935553068,
       "tag": "0001_futuristic_sharon_carter",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795942882539,
+      "tag": "0002_special_logan",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795946346548,
+      "tag": "0003_retain-posts",
+      "breakpoints": true
     }
   ]
 }

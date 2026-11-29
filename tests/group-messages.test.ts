@@ -6,24 +6,33 @@ import { runInNewContext } from "node:vm";
 import { error } from "@sveltejs/kit";
 import * as operators from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pg-proxy";
+import { getTableConfig } from "drizzle-orm/pg-core";
 import ts from "typescript";
+import * as z from "zod";
 import * as schema from "../src/lib/server/db/schema.ts";
 
 type Member = { id: string; name: string };
 type MessageMember = Member & { message: string };
+type Post = { id: number; name: string | null; message: string };
 type Event = {
-  locals: { user: { id: string }; session: object };
+  locals: { user?: { id: string }; session?: object };
   params: { code: string };
-  request: { json: () => Promise<object> };
+  request: { json: () => Promise<unknown> };
 };
 type Handler = (event: Event) => Promise<Response>;
 type Load = (event: Event) => Promise<{
-  joined: { self: MessageMember; members: Member[]; match: MessageMember | null };
+  joined: { self: MessageMember; members: Member[]; match: MessageMember | null; posts: Post[] };
 }>;
 
 function fixture(t: TestContext) {
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
+  const postForeignKeys = getTableConfig(schema.swapGroupPost).foreignKeys.map((key) => {
+    const { columns, foreignTable, foreignColumns } = key.reference();
+    return `FOREIGN KEY (${columns.map((column) => column.name).join(", ")})
+      REFERENCES "${operators.getTableName(foreignTable)}" (${foreignColumns.map((column) => column.name).join(", ")})
+      ON DELETE ${key.onDelete ?? "no action"}`;
+  });
   // Exercise the routes' real Drizzle queries against disposable SQL data.
   sqlite.exec(`
     PRAGMA automatic_index=OFF;
@@ -32,17 +41,26 @@ function fixture(t: TestContext) {
     CREATE TABLE swap_group (id INTEGER PRIMARY KEY,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      owner_id TEXT NOT NULL REFERENCES "user"(id), name TEXT NOT NULL,
+      owner_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE, name TEXT NOT NULL,
       description TEXT NOT NULL, banner INTEGER DEFAULT 1, code TEXT NOT NULL UNIQUE, closed INTEGER);
     CREATE TABLE swap_group_member (id INTEGER PRIMARY KEY,
       joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      group_id INTEGER NOT NULL REFERENCES swap_group(id),
-      user_id TEXT NOT NULL REFERENCES "user"(id), message TEXT NOT NULL,
+      group_id INTEGER NOT NULL REFERENCES swap_group(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE, message TEXT NOT NULL,
       UNIQUE(group_id, user_id));
     CREATE TABLE swap_group_match (id INTEGER PRIMARY KEY, created_at TEXT,
       updated_at TEXT, group_id INTEGER, sender_id TEXT, recipient_id TEXT);
     CREATE TABLE swap_group_restriction (id INTEGER PRIMARY KEY, created_at TEXT,
       updated_at TEXT, group_id INTEGER, sender_id TEXT, recipient_id TEXT);
+    CREATE TABLE swap_group_post (
+      id INTEGER PRIMARY KEY,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      group_id INTEGER NOT NULL,
+      user_id TEXT NOT NULL,
+      message TEXT NOT NULL,
+      ${postForeignKeys.join(",\n")}
+    );
     INSERT INTO "user" VALUES ('owner', 'Owner'), ('recipient', 'Recipient'),
       ('bystander', 'Bystander'), ('newcomer', 'Newcomer');
     INSERT INTO swap_group VALUES
@@ -104,6 +122,8 @@ function fixture(t: TestContext) {
           return { error };
         case "drizzle-orm":
           return operators;
+        case "zod":
+          return z;
         default:
           throw new Error(`Unexpected test import: ${name}`);
       }
@@ -116,8 +136,11 @@ function fixture(t: TestContext) {
     "../src/routes/api/group/[code]/user/+server.ts",
   );
   const createRoute = loadModule<{ POST: Handler }>("../src/routes/api/group/+server.ts");
+  const postRoute = loadModule<{ POST: Handler; PATCH: Handler; DELETE: Handler }>(
+    "../src/routes/api/group/[code]/post/+server.ts",
+  );
   const { load } = loadModule<{ load: Load }>("../src/routes/g/[code]/+page.server.ts");
-  const event = (userId: string, body: object = {}, code = "current"): Event => ({
+  const event = (userId: string, body: unknown = {}, code = "current"): Event => ({
     locals: { user: { id: userId }, session: {} },
     params: { code },
     request: { json: async () => body },
@@ -126,7 +149,7 @@ function fixture(t: TestContext) {
     sqlite
       .prepare("SELECT message FROM swap_group_member WHERE group_id=2 AND user_id='recipient'")
       .get()?.message;
-  return { route, createRoute, load, event, otherMessage, sqlite };
+  return { route, createRoute, postRoute, load, event, otherMessage, sqlite };
 }
 
 function assertPrivateMemberList(members: Member[]) {
@@ -249,4 +272,140 @@ test("joining a group creates an empty message and repeated joins preserve it", 
   assert.equal(second.joined.self.message, "My message");
   assert.equal(second.joined.members.filter((member) => member.id === "newcomer").length, 1);
   assertPrivateMemberList(second.joined.members);
+});
+
+test("members can create, edit, and delete only their own posts in the requested group", async (t) => {
+  const { postRoute, load, event } = fixture(t);
+  assert.equal(
+    (await postRoute.POST(event("recipient", { message: "  Group announcement  " }))).status,
+    201,
+  );
+  await postRoute.POST(event("recipient", { message: "Other group post" }, "other"));
+  const post = (await load(event("owner"))).joined.posts[0];
+  assert.equal(post.name, "Recipient");
+  assert.equal(post.message, "Group announcement");
+
+  await assert.rejects(postRoute.PATCH(event("bystander", { id: post.id, message: "Not mine" })), {
+    status: 404,
+  });
+  await assert.rejects(postRoute.DELETE(event("bystander", { id: post.id })), { status: 403 });
+  await assert.rejects(
+    postRoute.PATCH(event("recipient", { id: post.id, message: "Wrong group" }, "other")),
+    { status: 404 },
+  );
+  await assert.rejects(postRoute.DELETE(event("recipient", { id: post.id }, "other")), {
+    status: 404,
+  });
+
+  assert.equal(
+    (await postRoute.PATCH(event("recipient", { id: post.id, message: "  Updated post  " })))
+      .status,
+    200,
+  );
+  assert.equal((await load(event("owner"))).joined.posts[0].message, "Updated post");
+  assert.equal((await postRoute.DELETE(event("recipient", { id: post.id }))).status, 200);
+  assert.equal((await load(event("owner"))).joined.posts.length, 0);
+  assert.equal(
+    (await load(event("owner", {}, "other"))).joined.posts[0].message,
+    "Other group post",
+  );
+});
+
+test("leaving or being removed preserves posts but blocks all post mutations until rejoining", async (t) => {
+  for (const actor of ["recipient", "owner"]) {
+    await t.test(actor === "recipient" ? "leaving" : "being removed", async (t) => {
+      const { route, postRoute, load, event } = fixture(t);
+      await postRoute.POST(event("recipient", { message: "Keep this post" }));
+      const post = (await load(event("owner"))).joined.posts[0];
+      await route.DELETE(event(actor, { userId: "recipient" }));
+
+      await assert.rejects(postRoute.POST(event("recipient", { message: "New post" })), {
+        status: 403,
+      });
+      await assert.rejects(
+        postRoute.PATCH(event("recipient", { id: post.id, message: "Changed after leaving" })),
+        { status: 403 },
+      );
+      await assert.rejects(postRoute.DELETE(event("recipient", { id: post.id })), { status: 403 });
+      assert.equal((await load(event("owner"))).joined.posts[0].message, "Keep this post");
+      await route.POST(event("recipient"));
+      assert.equal((await postRoute.DELETE(event("recipient", { id: post.id }))).status, 200);
+    });
+  }
+});
+
+test("deleting an author preserves their posts and loads them without an author name", async (t) => {
+  const { postRoute, load, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Keep current group post" }));
+  await postRoute.POST(event("recipient", { message: "Keep other group post" }, "other"));
+
+  sqlite.prepare('DELETE FROM "user" WHERE id = ?').run("recipient");
+  assert.equal(
+    sqlite
+      .prepare("SELECT count(*) AS count FROM swap_group_member WHERE user_id = ?")
+      .get("recipient")?.count,
+    0,
+  );
+  assert.equal(sqlite.prepare("SELECT count(*) AS count FROM swap_group_post").get()?.count, 2);
+  for (const [code, message] of [
+    ["current", "Keep current group post"],
+    ["other", "Keep other group post"],
+  ]) {
+    const { posts } = (await load(event("owner", {}, code))).joined;
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].message, message);
+    assert.equal(posts[0].name, null);
+  }
+  await assert.rejects(postRoute.DELETE(event("owner", { id: 1 })), { status: 403 });
+});
+
+test("deleting a group still deletes its posts without affecting other groups", async (t) => {
+  const { postRoute, load, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Current group post" }));
+  await postRoute.POST(event("recipient", { message: "Other group post" }, "other"));
+
+  sqlite.prepare("DELETE FROM swap_group WHERE id = ?").run(1);
+  assert.equal(sqlite.prepare("SELECT count(*) AS count FROM swap_group_post").get()?.count, 1);
+  assert.equal(
+    (await load(event("owner", {}, "other"))).joined.posts[0].message,
+    "Other group post",
+  );
+});
+
+test("post endpoints reject unauthenticated requests and invalid bodies", async (t) => {
+  const { postRoute, event } = fixture(t);
+  for (const method of ["POST", "PATCH", "DELETE"] as const) {
+    await assert.rejects(postRoute[method]({ ...event("recipient"), locals: {} }), { status: 401 });
+    await assert.rejects(
+      postRoute[method]({
+        ...event("recipient"),
+        request: {
+          json: async () => {
+            throw new SyntaxError("Invalid JSON");
+          },
+        },
+      }),
+      { status: 400 },
+    );
+    for (const body of [null, [], {}, { id: "1", message: 123 }]) {
+      await assert.rejects(postRoute[method](event("recipient", body)), { status: 400 });
+    }
+  }
+  for (const method of ["POST", "PATCH"] as const) {
+    for (const message of ["", "   ", "x".repeat(251), null, 123]) {
+      await assert.rejects(postRoute[method](event("recipient", { id: 1, message })), {
+        status: 400,
+      });
+    }
+  }
+  for (const method of ["PATCH", "DELETE"] as const) {
+    for (const id of [0, -1, 1.5, "1", 2147483648]) {
+      await assert.rejects(
+        postRoute[method](event("recipient", { id, message: "Valid message" })),
+        {
+          status: 400,
+        },
+      );
+    }
+  }
 });

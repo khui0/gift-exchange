@@ -154,3 +154,17 @@ export const swapGroupRestriction = pgTable(
     ),
   ],
 );
+
+export const swapGroupPost = pgTable("swap_group_post", {
+  id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+  groupId: integer("group_id")
+    .notNull()
+    .references(() => swapGroup.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  message: text("message").notNull(),
+});
