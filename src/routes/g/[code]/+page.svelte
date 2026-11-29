@@ -10,6 +10,7 @@
   import SelfCard from "./self-card.svelte";
   import PostsList from "./posts-list.svelte";
   import AlertsList from "./alerts-list.svelte";
+  import ViewMore from "#lib/components/ui/view-more.svelte";
 
   let { data }: PageProps = $props();
 
@@ -41,7 +42,9 @@
     <section>
       <h2>Feed</h2>
       <AlertsList joined={data.joined} {resultsModal} />
-      <PostsList joined={data.joined} />
+      <ViewMore action="Show All Posts">
+        <PostsList joined={data.joined} />
+      </ViewMore>
     </section>
     <section>
       <h2>You</h2>
