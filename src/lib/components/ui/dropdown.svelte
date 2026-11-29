@@ -38,7 +38,7 @@
   <div
     tabindex="0"
     role="menu"
-    class="dropdown-content border card z-50 w-64 bg-base-100 shadow-md card-sm"
+    class="dropdown-content card z-50 w-64 border bg-base-100 shadow-md card-sm"
   >
     <div class="card-body flex flex-col">
       {@render body?.()}

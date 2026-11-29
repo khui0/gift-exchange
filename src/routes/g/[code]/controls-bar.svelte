@@ -1,6 +1,7 @@
 <script lang="ts">
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
+  import Dropdown from "#lib/components/ui/dropdown.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.ts";
   import { type JoinedGroup } from "#lib/types.ts";
@@ -32,9 +33,7 @@
 </script>
 
 <div class="mt-2 flex flex-wrap justify-between gap-2">
-  <div class="flex flex-wrap gap-2">
-    <button class="btn" onclick={share}>Invite</button>
-  </div>
+  <div class="flex flex-wrap gap-2"></div>
   <div class="flex flex-wrap gap-2">
     {#if joined.isOwner}
       {#if !joined.group.closed}
@@ -44,20 +43,29 @@
       {:else}
         <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
       {/if}
-      <button
-        class="btn"
-        onclick={() => {
-          editGroupModal.show(
-            joined.group.name,
-            joined.group.description,
-            joined.group.pattern || 1,
-          );
-        }}
-      >
-        Edit Group Details
-      </button>
-      <button class="btn" onclick={deleteGroupConfirm.prompt}>Delete Group</button>
+      <button class="btn" onclick={share}>Invite</button>
+      <Dropdown align="end">
+        Manage Group
+        {#snippet body()}
+          <div class="flex w-full flex-col gap-2">
+            <button
+              class="btn"
+              onclick={() => {
+                editGroupModal.show(
+                  joined.group.name,
+                  joined.group.description,
+                  joined.group.pattern || 1,
+                );
+              }}
+            >
+              Edit Details
+            </button>
+            <button class="btn" onclick={deleteGroupConfirm.prompt}>Delete Group</button>
+          </div>
+        {/snippet}
+      </Dropdown>
     {:else}
+      <button class="btn" onclick={share}>Invite</button>
       <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
     {/if}
   </div>
