@@ -73,7 +73,7 @@
   </FormField>
   <FormField
     title="Description*"
-    description="What will this group be used for? Maybe add details about the event. This is only visible to people who have joined the group"
+    description="What will this group be used for?"
     length={descriptionValue.length}
     maxLength={250}
   >
