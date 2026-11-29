@@ -51,11 +51,11 @@
       {/if}
     {:else}
       <Alert type="info">
-        <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p>Matches have been picked!</p>
-          <button class="btn btn-accent btn-sm" onclick={resultsModal.show}
-            >View Your Recipient</button
-          >
+          <button class="btn btn-accent btn-sm" onclick={resultsModal.show}>
+            View Your Recipient
+          </button>
         </div>
       </Alert>
     {/if}
