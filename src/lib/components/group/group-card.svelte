@@ -2,7 +2,7 @@
   import type { Group } from "#lib/types.ts";
   import { resolve } from "$app/paths";
   import dayjs from "dayjs";
-  import GroupBanner from "./group-banner.svelte";
+  import GroupBanner from "#lib/components/group/group-banner.svelte";
 
   let {
     group,

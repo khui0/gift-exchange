@@ -1,5 +1,5 @@
 <script lang="ts">
-  import GroupBanner from "#lib/components/ui/group-banner.svelte";
+  import GroupBanner from "#lib/components/group/group-banner.svelte";
   import { authClient } from "#lib/auth-client.js";
   import { APP_NAME } from "#lib/meta.ts";
   import { resolve } from "$app/paths";

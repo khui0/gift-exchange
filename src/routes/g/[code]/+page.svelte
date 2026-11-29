@@ -1,6 +1,6 @@
 <script lang="ts">
   import Alert from "#lib/components/ui/alert.svelte";
-  import GroupBanner from "#lib/components/ui/group-banner.svelte";
+  import GroupBanner from "#lib/components/group/group-banner.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import type { PageProps } from "./$types";

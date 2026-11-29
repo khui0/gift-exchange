@@ -1,12 +1,9 @@
 <script lang="ts">
-  import GroupCard from "#lib/components/ui/group-card.svelte";
+  import GroupCard from "#lib/components/group/group-card.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import type { PageProps } from "./$types";
-  // import { authClient } from "#lib/auth-client.js";
 
   let { data }: PageProps = $props();
-
-  // const session = authClient.useSession();
 </script>
 
 <svelte:head>
