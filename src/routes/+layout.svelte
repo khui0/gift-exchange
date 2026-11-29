@@ -20,10 +20,10 @@
 
 <svelte:head>
   <title>{APP_NAME}</title>
-  <meta name="description" content="General purpose gift exchange matcher ❄️" />
+  <meta name="description" content="Organize Secret Santa and other gift exchange events" />
 
   <meta property="og:title" content={APP_NAME} />
-  <meta property="og:description" content="General purpose gift exchange matcher ❄️" />
+  <meta property="og:description" content="Organize Secret Santa and other gift exchange events" />
   <meta property="og:site_name" content={APP_NAME} />
 </svelte:head>
 
