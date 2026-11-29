@@ -51,7 +51,7 @@
       </div>
       {@render children()}
       {#if buttons}
-        <form method="dialog" class=" mt-1 flex gap-2 *:flex-1">
+        <form method="dialog" class="mt-3 flex gap-2 *:flex-1">
           {@render buttons()}
         </form>
       {/if}

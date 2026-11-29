@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CreatePostModal from "#lib/components/group/create-post-modal.svelte";
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
@@ -10,6 +11,7 @@
   let { joined }: { joined: JoinedGroup } = $props();
 
   let inviteModal = <Modal>$state();
+  let createPostModal = <CreatePostModal>$state();
   let editGroupModal = <EditGroupModal>$state();
   let deleteGroupConfirm = <Confirm>$state();
   let leaveGroupConfirm = <Confirm>$state();
@@ -33,7 +35,9 @@
 </script>
 
 <div class="mt-2 flex flex-wrap justify-between gap-2">
-  <div class="flex flex-wrap gap-2"></div>
+  <div class="flex flex-wrap gap-2">
+    <button class="btn btn-accent" onclick={createPostModal.show}>Post</button>
+  </div>
   <div class="flex flex-wrap gap-2">
     {#if joined.isOwner}
       {#if !joined.group.closed}
@@ -83,7 +87,9 @@
   {/snippet}
 </Modal>
 
-<EditGroupModal code={joined.group.code} bind:this={editGroupModal} />
+<CreatePostModal bind:this={createPostModal} code={joined.group.code} />
+
+<EditGroupModal bind:this={editGroupModal} code={joined.group.code} />
 
 <Confirm
   bind:this={deleteGroupConfirm}

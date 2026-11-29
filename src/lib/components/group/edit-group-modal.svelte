@@ -62,7 +62,7 @@
   }
 </script>
 
-<Modal title="Edit Group" bind:this={modal}>
+<Modal title="Edit group" bind:this={modal}>
   <FormField
     title="Name*"
     description="Give your group a name. For example, 'Lion Dancing Club Secret Santa'"
@@ -90,5 +90,7 @@
   <FormStatus state={formState}>
     {statusMessage}
   </FormStatus>
-  <button class="btn" onclick={submit}>Save</button>
+  {#snippet buttons()}
+    <button class="btn" onclick={submit}>Save</button>
+  {/snippet}
 </Modal>
