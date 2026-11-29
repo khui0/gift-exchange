@@ -1,8 +1,10 @@
 <script lang="ts">
   import EditPostModal from "#lib/components/group/edit-post-modal.svelte";
+  import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import ExpandableText from "#lib/components/ui/expandable-text.svelte";
   import type { JoinedGroup } from "#lib/types.ts";
+  import { refreshAll } from "$app/navigation";
   import dayjs from "dayjs";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
 
@@ -15,6 +17,22 @@
   } = $props();
 
   let editPostModal = <EditPostModal>$state();
+  let deletePostConfirm = <Confirm>$state();
+
+  let deletePostId: number | null = null;
+
+  async function deletePost() {
+    const response = await fetch(`/api/group/${joined.group.code}/post`, {
+      method: "DELETE",
+      body: JSON.stringify({
+        id: deletePostId,
+      }),
+    });
+
+    if (response.ok) {
+      refreshAll();
+    }
+  }
 </script>
 
 <ul class="mt-3 flex flex-col gap-2">
@@ -49,7 +67,12 @@
                   }}>Edit</button
                 >
               {/if}
-              <button>Delete</button>
+              <button
+                onclick={() => {
+                  deletePostId = post.id;
+                  deletePostConfirm.prompt();
+                }}>Delete</button
+              >
             {/snippet}
           </ContextMenu>
         {/if}
@@ -60,3 +83,16 @@
 </ul>
 
 <EditPostModal bind:this={editPostModal} code={joined.group.code} />
+
+<Confirm
+  bind:this={deletePostConfirm}
+  title="Delete post?"
+  body="This cannot be undone"
+  action="Delete"
+  destructive
+  onaccept={() => {
+    if (deletePostId === null) return;
+    deletePost();
+    deletePostId = null;
+  }}
+/>
