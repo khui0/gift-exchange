@@ -35,7 +35,7 @@
   {/if}
   {#if !joined.self.message}
     <Alert type="info">
-      <p>Consider leaving a message for your gifter</p>
+      <p>Consider leaving a private message for your gifter!</p>
     </Alert>
   {/if}
 </div>
