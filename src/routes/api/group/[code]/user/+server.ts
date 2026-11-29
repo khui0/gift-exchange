@@ -64,8 +64,10 @@ export async function PATCH({ request, locals, params }) {
     return error(400, "Message cannot exceed 250 characters");
   }
 
+  let updatedMember: { id: number } | undefined;
+
   try {
-    await db
+    [updatedMember] = await db
       .update(swapGroupMember)
       .set({
         message: body.message || "",
@@ -73,11 +75,18 @@ export async function PATCH({ request, locals, params }) {
       })
       .where(
         and(eq(swapGroupMember.groupId, group.groupId), eq(swapGroupMember.userId, locals.user.id)),
-      );
-    return Response.json({}, { status: 201 });
+      )
+      .returning({ id: swapGroupMember.id });
   } catch {
     return error(500);
   }
+
+  // Fix: reject stale saves after leaving instead of reporting a successful update.
+  if (!updatedMember) {
+    return error(403, "You are no longer a member of this group");
+  }
+
+  return Response.json({}, { status: 201 });
 }
 
 // Delete user

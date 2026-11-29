@@ -106,7 +106,14 @@ export async function load({ locals, params }) {
         })
         .from(swapGroupMatch)
         .innerJoin(user, eq(swapGroupMatch.recipientId, user.id))
-        .innerJoin(swapGroupMember, eq(swapGroupMatch.recipientId, swapGroupMember.userId))
+        // Fix: prevent recipient messages from being read from another group.
+        .innerJoin(
+          swapGroupMember,
+          and(
+            eq(swapGroupMatch.recipientId, swapGroupMember.userId),
+            eq(swapGroupMatch.groupId, swapGroupMember.groupId),
+          ),
+        )
         .where(
           and(eq(swapGroupMatch.groupId, group.id), eq(swapGroupMatch.senderId, locals.user.id)),
         )
