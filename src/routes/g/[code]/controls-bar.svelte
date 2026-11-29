@@ -40,11 +40,12 @@
         <button class="btn btn-accent" onclick={generateMatchesConfirm.prompt}>
           Generate Matches
         </button>
-      {:else}
-        <button class="btn" onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
       {/if}
       <button class="btn" onclick={share}>Invite</button>
       <ContextMenu title="Manage Group" align="end">
+        {#if joined.group.closed}
+          <button onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
+        {/if}
         <button
           onclick={() => {
             editGroupModal.show(
@@ -95,10 +96,11 @@
     deleteGroup(joined.group.code);
   }}
 />
+
 <Confirm
   bind:this={leaveGroupConfirm}
   title="Leave this group?"
-  body="You will not be able to rejoin once matches are picked"
+  body="You won't be able to rejoin if matches are chosen"
   action="Leave"
   destructive
   onaccept={() => {
@@ -109,7 +111,7 @@
 <Confirm
   bind:this={generateMatchesConfirm}
   title="Generate matches?"
-  body="This will generate random matches and notify all members via email. Make sure your restrictions are properly set before doing so"
+  body="All members will be notified via email. Ensure restrictions are correct before proceeding"
   action="Generate"
   onaccept={async () => {
     if (!joined.isOwner) return;

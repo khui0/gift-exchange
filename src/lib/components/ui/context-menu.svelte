@@ -18,10 +18,16 @@
 <Dropdown {align} {type} noPadding widthFit>
   {title}
   {#snippet body()}
-    <div
-      class="flex w-full flex-col py-2 text-start [&>button]:btn [&>button]:justify-start [&>button]:rounded-none [&>button]:btn-ghost"
-    >
+    <div class="context-menu flex w-fit flex-col py-2 text-start">
       {@render children?.()}
     </div>
   {/snippet}
 </Dropdown>
+
+<style>
+  @reference "#app.css";
+
+  .context-menu > :global(*) {
+    @apply btn shrink-0 justify-start rounded-none btn-ghost text-start text-nowrap;
+  }
+</style>

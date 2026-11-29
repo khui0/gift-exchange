@@ -71,7 +71,8 @@
     "node": ">=22.17"
   },
   "imports": {
-    "#lib/*": "./src/lib/*"
+    "#lib/*": "./src/lib/*",
+    "#app.css": "./src/app.css"
   },
   "overrides": {
     "@esbuild-kit/core-utils": {
