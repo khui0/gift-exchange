@@ -132,6 +132,17 @@ export async function DELETE({ locals, params }) {
         closed: false,
       })
       .where(eq(swapGroup.id, group.groupId));
+
+    await db.transaction(async (tx) => {
+      await tx.delete(swapGroupMatch).where(eq(swapGroupMatch.groupId, group.groupId));
+      await db
+        .update(swapGroup)
+        .set({
+          closed: false,
+        })
+        .where(eq(swapGroup.id, group.groupId));
+    });
+
     return Response.json({}, { status: 201 });
   } catch {
     return error(500);
