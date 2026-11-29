@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FormStatus from "#lib/components/ui/form-status.svelte";
+  import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState } from "#lib/types.ts";
   import { refreshAll } from "$app/navigation";

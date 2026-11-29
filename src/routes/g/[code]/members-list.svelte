@@ -2,7 +2,7 @@
   import { authClient } from "#lib/auth-client.ts";
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
-  import UserCard from "#lib/components/ui/user-card.svelte";
+  import UserCard from "#lib/components/group/user-card.svelte";
   import type { JoinedGroup } from "#lib/types.ts";
   import { removeUser } from "./group-actions";
 

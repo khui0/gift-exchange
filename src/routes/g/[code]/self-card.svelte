@@ -1,6 +1,6 @@
 <script lang="ts">
   import EditMessageModal from "#lib/components/group/edit-message-modal.svelte";
-  import UserCard from "#lib/components/ui/user-card.svelte";
+  import UserCard from "#lib/components/group/user-card.svelte";
   import type { JoinedGroup } from "#lib/types.ts";
 
   let {

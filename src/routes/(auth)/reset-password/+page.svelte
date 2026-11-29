@@ -1,7 +1,7 @@
 <script lang="ts">
   import { authClient } from "#lib/auth-client.js";
   import FormField from "#lib/components/form/form-field.svelte";
-  import FormStatus from "#lib/components/ui/form-status.svelte";
+  import FormStatus from "#lib/components/form/form-status.svelte";
   import { FormState } from "#lib/types.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";

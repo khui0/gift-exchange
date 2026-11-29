@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FormStatus from "#lib/components/ui/form-status.svelte";
+  import FormStatus from "#lib/components/form/form-status.svelte";
   import { FormState, type GroupRecord } from "#lib/types.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
