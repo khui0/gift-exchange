@@ -77,9 +77,7 @@
       <p class="my-2 text-4xl font-semibold">{data.joined.match.name}</p>
       <p class="text-sm text-base-content/50">Message to you:</p>
       <p>
-        <span class="italic">
-          {data.joined.match.message ? `"${data.joined.match.message}"` : ""}
-        </span>
+        {data.joined.match.message || ""}
       </p>
     {:else}
       <Alert type="error">

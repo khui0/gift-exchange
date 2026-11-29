@@ -14,7 +14,7 @@
   <div class="px-1">
     <p class="text-lg font-semibold">{name}</p>
   </div>
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center">
     {@render children?.()}
   </div>
 </li>
