@@ -3,23 +3,27 @@
   import type { Snippet } from "svelte";
 
   let {
-    title,
     align,
     type,
+    square,
+    size,
+    body: bodySnippet,
     children,
   }: {
-    title: string;
     align?: "start" | "center" | "end";
     type?: "accent" | "ghost";
+    square?: boolean;
+    size?: "xs" | "sm" | "md";
+    body?: Snippet;
     children?: Snippet;
   } = $props();
 </script>
 
-<Dropdown {align} {type} noPadding widthFit>
-  {title}
+<Dropdown {align} {type} noPadding widthFit {square} {size}>
+  {@render children?.()}
   {#snippet body()}
     <div class="context-menu flex w-fit flex-col py-2 text-start">
-      {@render children?.()}
+      {@render bodySnippet?.()}
     </div>
   {/snippet}
 </Dropdown>

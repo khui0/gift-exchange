@@ -86,6 +86,7 @@ export async function load({ locals, params }) {
     .select({
       id: swapGroupPost.id,
       name: user.name,
+      userId: swapGroupPost.userId,
       message: swapGroupPost.message,
       createdAt: swapGroupPost.createdAt,
       updatedAt: swapGroupPost.updatedAt,

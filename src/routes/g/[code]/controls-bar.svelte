@@ -46,22 +46,25 @@
         </button>
       {/if}
       <button class="btn" onclick={share}>Invite</button>
-      <ContextMenu title="Manage Group" align="end">
-        {#if joined.group.closed}
-          <button onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
-        {/if}
-        <button
-          onclick={() => {
-            editGroupModal.show(
-              joined.group.name,
-              joined.group.description,
-              joined.group.pattern || 1,
-            );
-          }}
-        >
-          Edit Details
-        </button>
-        <button onclick={deleteGroupConfirm.prompt}>Delete Group</button>
+      <ContextMenu align="end">
+        Manage Group
+        {#snippet body()}
+          {#if joined.group.closed}
+            <button onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
+          {/if}
+          <button
+            onclick={() => {
+              editGroupModal.show(
+                joined.group.name,
+                joined.group.description,
+                joined.group.pattern || 1,
+              );
+            }}
+          >
+            Edit Details
+          </button>
+          <button onclick={deleteGroupConfirm.prompt}>Delete Group</button>
+        {/snippet}
       </ContextMenu>
     {:else}
       <button class="btn" onclick={share}>Invite</button>

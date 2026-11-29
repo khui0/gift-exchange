@@ -6,6 +6,8 @@
     type,
     widthFit,
     noPadding,
+    square,
+    size,
     body,
     children,
   }: {
@@ -13,6 +15,8 @@
     type?: "accent" | "ghost";
     widthFit?: boolean;
     noPadding?: boolean;
+    square?: boolean;
+    size?: "xs" | "sm" | "md";
     body?: Snippet;
     children?: Snippet;
   } = $props();
@@ -33,6 +37,8 @@
       btn: true,
       "btn-accent": type === "accent",
       "btn-ghost": type === "ghost",
+      "btn-square": square,
+      "btn-sm": size === "sm",
     }}
   >
     {@render children?.()}

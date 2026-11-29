@@ -20,7 +20,7 @@
     <p class="overflow-hidden px-1 text-sm text-ellipsis whitespace-nowrap">
       Created by <span class="font-semibold">{group.owner}</span>
     </p>
-    <p class="px-1 text-sm" title={dayjs(group.updatedAt).toString()}>
+    <p class="px-1 text-sm" title={dayjs(group.updatedAt).format("llll")}>
       Updated {dayjs(group.updatedAt).from(dayjs())}
     </p>
   </div>

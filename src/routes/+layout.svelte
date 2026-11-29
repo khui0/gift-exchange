@@ -1,17 +1,19 @@
 <script lang="ts">
   import { authClient } from "#lib/auth-client.js";
   import AccountDropdownBody from "#lib/components/auth/account-dropdown-body.svelte";
+  import JoinDropdownBody from "#lib/components/group/join-dropdown-body.svelte";
+  import Dropdown from "#lib/components/ui/dropdown.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import { resolve } from "$app/paths";
   import "@fontsource-variable/figtree";
   import dayjs from "dayjs";
+  import localizedFormat from "dayjs/plugin/localizedFormat";
   import relativeTime from "dayjs/plugin/relativeTime";
   import TablerPlus from "~icons/tabler/plus";
   import "../app.css";
-  import Dropdown from "#lib/components/ui/dropdown.svelte";
-  import JoinDropdownBody from "#lib/components/group/join-dropdown-body.svelte";
 
   dayjs.extend(relativeTime);
+  dayjs.extend(localizedFormat);
 
   let { children } = $props();
 
