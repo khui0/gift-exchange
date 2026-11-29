@@ -1,8 +1,9 @@
 <script lang="ts">
+  import GroupBanner from "#lib/components/group/group-banner.svelte";
+  import Truncate from "#lib/components/ui/truncate.svelte";
   import type { Group } from "#lib/types.ts";
   import { resolve } from "$app/paths";
   import dayjs from "dayjs";
-  import GroupBanner from "#lib/components/group/group-banner.svelte";
 
   let {
     group,
@@ -18,7 +19,7 @@
   <GroupBanner name={group.name} description={group.description} pattern={group.pattern || 1} />
   <div class="mt-2 flex justify-between gap-5">
     <p class="overflow-hidden px-1 text-sm text-ellipsis whitespace-nowrap">
-      Created by <span class="font-semibold">{group.owner}</span>
+      Created by <span class="font-semibold"><Truncate value={group.owner || ""} /></span>
     </p>
     <p class="px-1 text-sm" title={dayjs(group.updatedAt).format("llll")}>
       Updated {dayjs(group.updatedAt).from(dayjs())}

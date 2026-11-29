@@ -3,6 +3,7 @@
   import AccountDropdownBody from "#lib/components/auth/account-dropdown-body.svelte";
   import JoinDropdownBody from "#lib/components/group/join-dropdown-body.svelte";
   import Dropdown from "#lib/components/ui/dropdown.svelte";
+  import Truncate from "#lib/components/ui/truncate.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import { resolve } from "$app/paths";
   import "@fontsource-variable/figtree";
@@ -50,7 +51,7 @@
         <a class="btn" href={resolve("/create")}>Create Group</a>
         <!-- Account dropdown -->
         <Dropdown align="end" type="ghost">
-          {$session.data?.user.name || "Account"}
+          <Truncate value={$session.data?.user.name || "Account"} />
           {#snippet body()}
             <AccountDropdownBody />
           {/snippet}

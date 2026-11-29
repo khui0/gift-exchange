@@ -35,7 +35,7 @@
   title="Display name"
   description="What do you want to be called? This will be visible to anyone in groups you join"
   length={newName.length}
-  maxLength={50}
+  maxLength={30}
 >
   <input type="text" class="input w-full" placeholder="Your name" bind:value={newName} />
 </FormField>

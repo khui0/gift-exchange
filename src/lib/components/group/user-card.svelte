@@ -14,7 +14,7 @@
 </script>
 
 <li class="flex flex-wrap items-center justify-between rounded-box bg-base-200 p-2">
-  <div class="flex items-center gap-2 px-1">
+  <div class="flex items-center gap-2 px-1 wrap-anywhere">
     {#if owner}
       <span title="Group Owner"><CrownFilledIcon /></span>
     {/if}
