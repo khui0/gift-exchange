@@ -1,12 +1,12 @@
-<img src="/src/lib/assets/icon.png" height=128>
+<img src="/src/lib/assets/icon.png" height=72>
 
 # Gift Exchange
 
 ![GitHub package.json version](https://img.shields.io/github/package-json/v/khui0/gift-exchange?color=%230c4a6e)
 ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/khui0/gift-exchange?color=%230c4a6e)
-![Website](https://img.shields.io/website?url=https%3A%2F%2Fswap.kennyhui.dev%2F&color=%230c4a6e)
+![Website](https://img.shields.io/website?url=https%3A%2F%2Fgifts.kennyhui.dev%2F&color=%230c4a6e)
 
-### Try it here: [swap.kennyhui.dev](https://swap.kennyhui.dev/)
+### Try it here: [gifts.kennyhui.dev](https://gifts.kennyhui.dev/)
 
 Platform for organizing Secret Santa and other gift exchange events. Users can set private messages, as well as post to the entire group. Group owners can configure restrictions to prevent certain users from being matched with others.
 
