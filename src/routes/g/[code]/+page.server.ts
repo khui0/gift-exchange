@@ -14,6 +14,7 @@ export async function load({ locals, params }) {
   const basic = (
     await db
       .select({
+        ownerId: swapGroup.ownerId,
         name: swapGroup.name,
         description: swapGroup.description,
         pattern: swapGroup.pattern,
@@ -34,6 +35,7 @@ export async function load({ locals, params }) {
     code: basic.code,
     closed: basic.closed ?? false,
     pattern: basic.pattern ?? 1,
+    archived: basic.ownerId === null,
   };
 
   // Return public data if request is unauthenticated
@@ -45,6 +47,7 @@ export async function load({ locals, params }) {
     await db
       .select({
         id: swapGroup.id,
+        ownerId: swapGroup.ownerId,
         createdAt: swapGroup.createdAt,
         updatedAt: swapGroup.updatedAt,
         name: swapGroup.name,
@@ -155,6 +158,7 @@ export async function load({ locals, params }) {
       restrictions,
       isOwner,
       match,
+      archived: group.ownerId === null,
     },
   };
 }

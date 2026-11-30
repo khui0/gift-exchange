@@ -5,11 +5,13 @@
     name,
     description,
     pattern = 1,
+    status = null,
     children,
   }: {
     name: string;
     description?: string;
     pattern?: number;
+    status?: string | null;
     children?: Snippet;
   } = $props();
 </script>
@@ -31,4 +33,11 @@
       </p>
     {/if}
   </div>
+  {#if status}
+    <div
+      class="pointer-events-none absolute top-0 z-30 flex w-full flex-wrap items-center justify-start gap-2 p-2"
+    >
+      <p class="container-badge bg-accent font-semibold text-accent-content">{status}</p>
+    </div>
+  {/if}
 </div>

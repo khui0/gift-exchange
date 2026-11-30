@@ -26,6 +26,10 @@ export async function POST({ locals, params }) {
     return error(403, "Group is closed");
   }
 
+  if (group.ownerId === null) {
+    return error(403, "Group is archived");
+  }
+
   await db
     .insert(swapGroupMember)
     .values({

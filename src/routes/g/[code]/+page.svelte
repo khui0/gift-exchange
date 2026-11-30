@@ -36,6 +36,7 @@
     name={data.joined.group.name}
     description={data.joined.group.description}
     pattern={data.joined.group.pattern || 1}
+    status={data.joined.archived ? "Archived" : null}
   />
   <ControlsBar joined={data.joined} />
   <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-[4fr_3fr]">

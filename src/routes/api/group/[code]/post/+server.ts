@@ -34,7 +34,7 @@ export async function POST({ request, locals, params }) {
 
   const group = (
     await db
-      .select({ groupId: swapGroup.id })
+      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
       .from(swapGroup)
       .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
       .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, locals.user.id)))
@@ -42,6 +42,16 @@ export async function POST({ request, locals, params }) {
 
   if (!group) {
     return error(403, "You don't have access to this group");
+  }
+
+  if (group.ownerId === null) {
+    return error(403, "Group is read only");
+  }
+
+  const total = await db.$count(swapGroupPost, eq(swapGroupPost.groupId, group.groupId));
+
+  if (total >= 500) {
+    error(409, "Group has reached its post limit");
   }
 
   await db
@@ -79,7 +89,7 @@ export async function PATCH({ request, locals, params }) {
 
   const group = (
     await db
-      .select({ groupId: swapGroup.id })
+      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
       .from(swapGroup)
       .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
       .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, locals.user.id)))
@@ -87,6 +97,10 @@ export async function PATCH({ request, locals, params }) {
 
   if (!group) {
     return error(403, "You don't have access to this group");
+  }
+
+  if (group.ownerId === null) {
+    return error(403, "This group is read only");
   }
 
   const [updatedPost] = await db

@@ -16,10 +16,17 @@
   class="flex flex-col justify-between rounded-box bg-base-200 p-2"
   href={resolve("/g/[code]", { code: group.code })}
 >
-  <GroupBanner name={group.name} description={group.description} pattern={group.pattern || 1} />
+  <GroupBanner
+    name={group.name}
+    description={group.description}
+    pattern={group.pattern || 1}
+    status={group.owner === null ? "Archived" : null}
+  />
   <div class="mt-2 flex justify-between gap-5">
     <p class="overflow-hidden px-1 text-sm text-ellipsis whitespace-nowrap">
-      Created by <span class="font-semibold"><Truncate value={group.owner || ""} /></span>
+      Created by <span class="font-semibold">
+        <Truncate value={group.owner || "Deleted User"} />
+      </span>
     </p>
     <p class="px-1 text-sm" title={dayjs(group.updatedAt).format("llll")}>
       Updated {dayjs(group.updatedAt).from(dayjs())}
