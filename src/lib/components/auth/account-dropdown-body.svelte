@@ -4,6 +4,7 @@
   import TablerLogout from "~icons/tabler/logout";
   import ThemeSelector from "../theme/theme-selector.svelte";
   import Truncate from "../ui/truncate.svelte";
+  import { refreshAll } from "$app/navigation";
 
   const session = authClient.useSession();
 </script>
@@ -25,6 +26,7 @@
       class="btn"
       onclick={async () => {
         await authClient.signOut();
+        refreshAll();
       }}
     >
       <TablerLogout />Sign Out

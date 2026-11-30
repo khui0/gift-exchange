@@ -42,7 +42,7 @@ export const account = pgTable("account", {
   providerId: text("provider_id").notNull(),
   userId: text("user_id")
     .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
+    .references(() => user.id, { onDelete: "cascade" }), // Delete account on user deletion
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),
   idToken: text("id_token"),
@@ -75,9 +75,7 @@ export const swapGroup = pgTable("swap_group", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-  ownerId: text("owner_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id"),
   name: text("name").notNull(),
   description: text("description").notNull(),
   pattern: integer("banner").default(1),
@@ -92,10 +90,10 @@ export const swapGroupMember = pgTable(
     joinedAt: timestamp("joined_at").defaultNow().notNull(),
     groupId: integer("group_id")
       .notNull()
-      .references(() => swapGroup.id, { onDelete: "cascade" }),
+      .references(() => swapGroup.id, { onDelete: "cascade" }), // Delete membership on group deletion
     userId: text("user_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }), // Delete membership on user deletion
     message: text("message").notNull(),
   },
   (table) => [uniqueIndex("unique_member_per_group").on(table.groupId, table.userId)],
@@ -112,13 +110,13 @@ export const swapGroupMatch = pgTable(
       .notNull(),
     groupId: integer("group_id")
       .notNull()
-      .references(() => swapGroup.id, { onDelete: "cascade" }),
+      .references(() => swapGroup.id, { onDelete: "cascade" }), // Delete match on group deletion
     senderId: text("sender_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }), // Delete match on sender deletion
     recipientId: text("recipient_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }), // Delete match on recipient deletion
   },
   (table) => [
     uniqueIndex("unique_sender_per_group").on(table.groupId, table.senderId),
@@ -138,13 +136,13 @@ export const swapGroupRestriction = pgTable(
       .notNull(),
     groupId: integer("group_id")
       .notNull()
-      .references(() => swapGroup.id, { onDelete: "cascade" }),
+      .references(() => swapGroup.id, { onDelete: "cascade" }), // Delete restriction on group deletion
     senderId: text("sender_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }), // Delete restriction on sender deletion
     recipientId: text("recipient_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "cascade" }), // Delete restriction on recipient deletion
   },
   (table) => [
     uniqueIndex("unique_restriction_per_group").on(
@@ -164,7 +162,7 @@ export const swapGroupPost = pgTable("swap_group_post", {
     .notNull(),
   groupId: integer("group_id")
     .notNull()
-    .references(() => swapGroup.id, { onDelete: "cascade" }),
+    .references(() => swapGroup.id, { onDelete: "cascade" }), // Delete post on group deletion
   userId: text("user_id").notNull(),
   message: text("message").notNull(),
 });
