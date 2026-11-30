@@ -17,9 +17,11 @@
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "email:dev": "npx @better-svelte-email/cli dev --custom-css-path='src/lib/emails/email.css'"
   },
   "devDependencies": {
+    "@better-svelte-email/cli": "^2.4.0",
     "@eslint/compat": "^1.4.0",
     "@eslint/js": "^9.38.0",
     "@iconify/json": "^2.2.403",
@@ -53,6 +55,8 @@
     "vite-plugin-mkcert": "^2.1.0"
   },
   "dependencies": {
+    "@better-svelte-email/components": "^2.4.0",
+    "@better-svelte-email/server": "^2.4.0",
     "@fontsource-variable/figtree": "^5.2.10",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.3.1",
