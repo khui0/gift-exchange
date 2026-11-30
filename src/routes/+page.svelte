@@ -19,7 +19,7 @@
       <GroupCard {group} />
     {/each}
   {:else}
-    <div class="flex h-14 items-center justify-center container-dotted p-4 text-center">
+    <div class="flex items-center justify-center container-dotted p-4 text-center">
       <p class="text-base-content/50">Create a group or join an existing one</p>
     </div>
   {/if}

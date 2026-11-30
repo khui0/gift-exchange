@@ -31,10 +31,10 @@
 </svelte:head>
 
 <div class="mx-auto flex min-h-full w-full max-w-5xl flex-col bg-base-100 p-4">
-  <header class="mb-5 flex flex-wrap items-start justify-between gap-5">
+  <header class="mb-5 flex flex-wrap items-center justify-between gap-5">
     <a class="flex items-center gap-2" href={resolve("/")}>
       <enhanced:img src="#lib/assets/icon.png" alt="{APP_NAME} icon" class="h-6 w-auto" />
-      <h1 class="leading-0">{APP_NAME}</h1>
+      <h1 class="leading-7.5 max-sm:hidden">{APP_NAME}</h1>
     </a>
     <div class="flex items-center gap-2">
       {#if $session.data === null}
@@ -59,7 +59,7 @@
       {/if}
     </div>
   </header>
-  <main class="flex-1">
+  <main class="flex-1 flex flex-col">
     {@render children()}
   </main>
   <footer
