@@ -19,64 +19,70 @@ export async function POST({ locals, params }) {
   }
 
   const code = params.code;
+  const userId = locals.user.id;
 
-  const group = (
-    await db
+  const { group, members } = await db.transaction(async (tx) => {
+    const group = (
+      await tx
+        .select({
+          groupId: swapGroup.id,
+          ownerId: swapGroup.ownerId,
+          name: swapGroup.name,
+          closed: swapGroup.closed,
+        })
+        .from(swapGroup)
+        .where(eq(swapGroup.code, code))
+        .for("update")
+    )[0];
+
+    if (!group) {
+      return error(400, "Group does not exist");
+    }
+
+    if (group.ownerId !== userId) {
+      return error(403, "Unauthorized");
+    }
+
+    if (group.closed) {
+      return error(409, "Matches have already been generated");
+    }
+
+    const members = await tx
       .select({
-        groupId: swapGroup.id,
-        ownerId: swapGroup.ownerId,
-        name: swapGroup.name,
-        code: swapGroup.code,
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        message: swapGroupMember.message,
       })
-      .from(swapGroup)
-      .where(eq(swapGroup.code, code))
-  )[0];
+      .from(swapGroupMember)
+      .innerJoin(user, eq(swapGroupMember.userId, user.id))
+      .where(eq(swapGroupMember.groupId, group.groupId));
 
-  if (!group) {
-    return error(400, "Group does not exist");
-  }
+    const restrictions = new Set(
+      (
+        await tx
+          .select()
+          .from(swapGroupRestriction)
+          .where(eq(swapGroupRestriction.groupId, group.groupId))
+      ).map((item) => `${item.senderId}->${item.recipientId}`),
+    );
 
-  if (group.ownerId !== locals.user.id) {
-    return error(403, "Unauthorized");
-  }
+    const pairs = swap(
+      members.map((user) => user.id),
+      restrictions,
+    );
 
-  const members = await db
-    .select({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      message: swapGroupMember.message,
-    })
-    .from(swapGroupMember)
-    .innerJoin(user, eq(swapGroupMember.userId, user.id))
-    .where(eq(swapGroupMember.groupId, group.groupId));
+    if (pairs === null) {
+      return error(400, "Unable to generate, check restrictions");
+    }
 
-  const restrictions = new Set(
-    (
-      await db
-        .select()
-        .from(swapGroupRestriction)
-        .where(eq(swapGroupRestriction.groupId, group.groupId))
-    ).map((item) => `${item.senderId}->${item.recipientId}`),
-  );
+    const values = Object.entries(pairs).map(([senderId, recipientId]) => ({
+      groupId: group.groupId,
+      senderId,
+      recipientId,
+    }));
 
-  const pairs = swap(
-    members.map((user) => user.id),
-    restrictions,
-  );
-
-  if (pairs === null) {
-    return error(400, "Unable to generate, check restrictions");
-  }
-
-  const values = Object.entries(pairs).map(([senderId, recipientId]) => ({
-    groupId: group.groupId,
-    senderId,
-    recipientId,
-  }));
-
-  try {
-    await db.transaction(async (tx) => {
+    try {
       await tx.delete(swapGroupMatch).where(eq(swapGroupMatch.groupId, group.groupId));
       await tx.insert(swapGroupMatch).values(values).onConflictDoNothing();
       await tx
@@ -85,8 +91,14 @@ export async function POST({ locals, params }) {
           closed: true,
         })
         .where(eq(swapGroup.id, group.groupId));
-    });
+    } catch {
+      return error(500);
+    }
 
+    return { group, members };
+  });
+
+  try {
     await sendGroupNotification(
       members.map((user) => ({
         name: user.name,
@@ -109,42 +121,37 @@ export async function DELETE({ locals, params }) {
   }
 
   const code = params.code;
+  const userId = locals.user.id;
 
-  const group = (
-    await db
-      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
-      .from(swapGroup)
-      .where(eq(swapGroup.code, code))
-  )[0];
+  await db.transaction(async (tx) => {
+    const group = (
+      await tx
+        .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
+        .from(swapGroup)
+        .where(eq(swapGroup.code, code))
+        .for("update")
+    )[0];
 
-  if (!group) {
-    return error(400, "Group does not exist");
-  }
+    if (!group) {
+      return error(400, "Group does not exist");
+    }
 
-  if (group.ownerId !== locals.user.id) {
-    return error(403, "Unauthorized");
-  }
+    if (group.ownerId !== userId) {
+      return error(403, "Unauthorized");
+    }
 
-  try {
-    await db
-      .update(swapGroup)
-      .set({
-        closed: false,
-      })
-      .where(eq(swapGroup.id, group.groupId));
-
-    await db.transaction(async (tx) => {
+    try {
       await tx.delete(swapGroupMatch).where(eq(swapGroupMatch.groupId, group.groupId));
-      await db
+      await tx
         .update(swapGroup)
         .set({
           closed: false,
         })
         .where(eq(swapGroup.id, group.groupId));
-    });
+    } catch {
+      return error(500);
+    }
+  });
 
-    return Response.json({}, { status: 201 });
-  } catch {
-    return error(500);
-  }
+  return Response.json({}, { status: 201 });
 }

@@ -1,16 +1,12 @@
 import { db } from "#lib/server/db/index.js";
-import { swapGroup, swapGroupMember } from "#lib/server/db/schema.js";
+import { swapGroup, swapGroupMember, user } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 // Create new group
 export async function POST({ request, locals }) {
   if (!locals.session || !locals.user) {
     return error(401, "Unauthorized");
-  }
-
-  if ((await userGroupOwnedCount(locals.user.id)) >= 5) {
-    return error(403, "Maximum number of groups exceeded (5)");
   }
 
   const body = await request.json();
@@ -32,25 +28,37 @@ export async function POST({ request, locals }) {
   }
 
   const code = generateCode(7);
+  const userId = locals.user.id;
 
-  const row = await db
-    .insert(swapGroup)
-    .values({
-      ownerId: locals.user.id,
-      name: body.name,
-      description: body.description,
-      pattern: body.pattern,
-      code,
-      closed: false,
-    })
-    .returning({ insertedId: swapGroup.id });
+  await db.transaction(async (tx) => {
+    const [owner] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for("update");
+    if (!owner) error(401, "Unauthorized");
 
-  const groupId = row[0].insertedId;
+    if ((await tx.$count(swapGroup, eq(swapGroup.ownerId, userId))) >= 5) {
+      error(403, "Maximum number of groups exceeded (5)");
+    }
 
-  await db.insert(swapGroupMember).values({
-    groupId,
-    userId: locals.user.id,
-    message: "",
+    const [group] = await tx
+      .insert(swapGroup)
+      .values({
+        ownerId: userId,
+        name: body.name,
+        description: body.description,
+        pattern: body.pattern,
+        code,
+        closed: false,
+      })
+      .returning({ id: swapGroup.id });
+
+    await tx.insert(swapGroupMember).values({
+      groupId: group.id,
+      userId,
+      message: "",
+    });
   });
 
   return Response.json({ code }, { status: 201 });
@@ -65,9 +73,4 @@ function generateCode(length: number): string {
     result += characters.charAt(Math.floor(Math.random() * charactersLength));
   }
   return result;
-}
-
-async function userGroupOwnedCount(id: string): Promise<number> {
-  return (await db.select({ count: count() }).from(swapGroup).where(eq(swapGroup.ownerId, id)))[0]
-    .count;
 }

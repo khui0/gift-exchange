@@ -10,34 +10,38 @@ export async function POST({ locals, params }) {
   }
 
   const code = params.code;
+  const userId = locals.user.id;
 
-  const group = (
-    await db
-      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId, closed: swapGroup.closed })
-      .from(swapGroup)
-      .where(eq(swapGroup.code, code))
-  )[0];
+  await db.transaction(async (tx) => {
+    const group = (
+      await tx
+        .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId, closed: swapGroup.closed })
+        .from(swapGroup)
+        .where(eq(swapGroup.code, code))
+        .for("update")
+    )[0];
 
-  if (!group) {
-    return error(400, "Group does not exist");
-  }
+    if (!group) {
+      return error(400, "Group does not exist");
+    }
 
-  if (group.closed) {
-    return error(403, "Group is closed");
-  }
+    if (group.closed) {
+      return error(403, "Group is closed");
+    }
 
-  if (group.ownerId === null) {
-    return error(403, "Group is archived");
-  }
+    if (group.ownerId === null) {
+      return error(403, "Group is archived");
+    }
 
-  await db
-    .insert(swapGroupMember)
-    .values({
-      groupId: group.groupId,
-      userId: locals.user.id,
-      message: "",
-    })
-    .onConflictDoNothing();
+    await tx
+      .insert(swapGroupMember)
+      .values({
+        groupId: group.groupId,
+        userId,
+        message: "",
+      })
+      .onConflictDoNothing();
+  });
 
   return Response.json({}, { status: 201 });
 }

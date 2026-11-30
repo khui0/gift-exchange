@@ -5,8 +5,8 @@ import test, { type TestContext } from "node:test";
 import { runInNewContext } from "node:vm";
 import { error } from "@sveltejs/kit";
 import * as operators from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pg-proxy";
-import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import { drizzle, PgProxyTransaction } from "drizzle-orm/pg-proxy";
+import { getTableConfig, PgDialect, type PgTable } from "drizzle-orm/pg-core";
 import ts from "typescript";
 import * as z from "zod";
 import * as schema from "../src/lib/server/db/schema.ts";
@@ -100,10 +100,12 @@ function fixture(t: TestContext) {
       (3, '2026-01-01', '2026-01-01', 1, 'bystander', 'owner');
   `);
 
-  const db = drizzle(async (query, params) => {
+  const db = drizzle(async (query, params, method) => {
     // SQLite requires defaulted columns to be omitted from these single-row inserts.
     const sql = query
       .replace(/\$\d+/g, "?")
+      // Lock behavior is covered by the PostgreSQL concurrency tests.
+      .replace(/ for update(?: of "[^"]+")?$/, "")
       .replace(
         /^(insert into [^(]+)\(([^)]+)\) values \(([^)]+)\)/,
         (_, prefix: string, columns: string, values: string) => {
@@ -120,6 +122,13 @@ function fixture(t: TestContext) {
     const columns = statement.columns();
     const values = params.map((value) => (typeof value === "boolean" ? Number(value) : value));
     const rows = statement.all(...values) as unknown as unknown[][];
+    if (method === "execute") {
+      return {
+        rows: rows.map((row) =>
+          Object.fromEntries(columns.map((column, index) => [column.name, row[index]])),
+        ),
+      };
+    }
     return {
       rows: rows.map((row) =>
         row.map((value, index) =>
@@ -128,6 +137,19 @@ function fixture(t: TestContext) {
       ),
     };
   });
+  db.transaction = async (callback) => {
+    sqlite.exec("BEGIN");
+    try {
+      const result = await callback(
+        new PgProxyTransaction(new PgDialect(), db._.session, undefined),
+      );
+      sqlite.exec("COMMIT");
+      return result;
+    } catch (error) {
+      sqlite.exec("ROLLBACK");
+      throw error;
+    }
+  };
 
   function loadModule<T>(path: string): T {
     const source = readFileSync(new URL(path, import.meta.url), "utf8");
