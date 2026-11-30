@@ -92,7 +92,7 @@ test(
                   deliveries.push({ kind: "verify", to: user.email, url });
                 },
               };
-            case "./server/email":
+            case "#lib/server/email.svelte.ts":
               return {
                 sendResetPassword: async (to: string, _name: string, url: string) => {
                   deliveries.push({ kind: "reset", to, url });

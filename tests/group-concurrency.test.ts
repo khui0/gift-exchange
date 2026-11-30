@@ -110,7 +110,7 @@ test(
             return z;
           case "$app/env/private":
             return { APP_URL: "http://localhost" };
-          case "#lib/server/email.js":
+          case "#lib/server/email.svelte.js":
             return {
               sendGroupNotification: async (...args: unknown[]) => {
                 notifications.push(args);

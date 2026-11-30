@@ -7,7 +7,6 @@
     Head,
     Html,
     Preview,
-    Row,
     Section,
     Text,
   } from "@better-svelte-email/components";
@@ -34,9 +33,7 @@
           Your recipient for <strong class="font-semibold">{groupName}</strong> has been chosen!
         </Text>
         <Text>Find out who you'll be gifting to...</Text>
-        <Row>
-          <Button pX={16} pY={8} class="btn" href={groupUrl}>View Results</Button>
-        </Row>
+        <Button pX={16} pY={8} class="btn" href={groupUrl}>View Results</Button>
         <Text>
           If the button didn't work, sign into {APP_NAME} to view your recipient.
         </Text>

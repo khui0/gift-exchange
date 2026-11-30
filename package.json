@@ -58,8 +58,6 @@
     "@better-svelte-email/components": "^2.4.0",
     "@better-svelte-email/server": "^2.4.0",
     "@fontsource-variable/figtree": "^5.2.10",
-    "@react-email/components": "^1.0.12",
-    "@react-email/render": "^2.3.1",
     "better-auth": "^1.7.28",
     "dayjs": "^1.11.19",
     "nodemailer": "^10.6.1",

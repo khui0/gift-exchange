@@ -83,8 +83,8 @@ function fixture(t: TestContext) {
             return operators;
           case "node:crypto":
             return crypto;
-          case "./server/email":
-          case "./email":
+          case "#lib/server/email.svelte.ts":
+          case "./email.svelte":
             return email;
           case "./server/verification":
             return loadModule("../src/lib/server/verification.ts");

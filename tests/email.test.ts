@@ -18,19 +18,28 @@ const cases = [
 
 type EmailHelpers = Record<(typeof cases)[number][0], (...args: string[]) => Promise<void>>;
 
-function loadEmailHelpers(sendMail: () => Promise<void>): EmailHelpers {
-  const source = readFileSync(new URL("../src/lib/server/email.tsx", import.meta.url), "utf8");
+function loadEmailHelpers(
+  sendMail: () => Promise<void>,
+  render: (
+    component: unknown,
+    options: { props: Record<string, string> },
+  ) => Promise<string> = async () => "<html></html>",
+): EmailHelpers {
+  const source = readFileSync(
+    new URL("../src/lib/server/email.svelte.ts", import.meta.url),
+    "utf8",
+  );
+  const customCSS = readFileSync(new URL("../src/lib/emails/email.css", import.meta.url), "utf8");
   const code = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
-      jsx: ts.JsxEmit.ReactJSX,
       esModuleInterop: true,
     },
   }).outputText;
   const module = { exports: {} };
   const require = (name: string) => {
-    if (name.startsWith("#lib/email/templates/")) return () => null;
+    if (name.startsWith("#lib/emails/") && name.endsWith(".svelte")) return name;
     switch (name) {
       case "$app/env/private":
         return {
@@ -39,10 +48,18 @@ function loadEmailHelpers(sendMail: () => Promise<void>): EmailHelpers {
           SMTP_USER: "test-user",
           SMTP_PASSWORD: "test-password",
         };
-      case "react/jsx-runtime":
-        return { jsx: () => null };
-      case "@react-email/render":
-        return { render: async () => "<html></html>" };
+      case "#lib/emails/email.css?raw":
+        return customCSS;
+      case "@better-svelte-email/server":
+        return {
+          Renderer: class {
+            constructor(options: { customCSS: string }) {
+              assert.equal(options.customCSS, customCSS);
+            }
+
+            render = render;
+          },
+        };
       case "nodemailer":
         return { createTransport: () => ({ sendMail }) };
       case "p-limit":
@@ -56,6 +73,34 @@ function loadEmailHelpers(sendMail: () => Promise<void>): EmailHelpers {
 }
 
 for (const [name, args] of cases) {
+  test(`${name} renders the Svelte template with its props`, async () => {
+    let rendered = false;
+    let delivered = false;
+    const template = {
+      sendVerifyEmail: "verify-email",
+      sendResetPassword: "reset-password",
+      sendChangeEmail: "change-email",
+      sendDeleteAccount: "delete-account",
+    }[name];
+    const helpers = loadEmailHelpers(
+      async () => {
+        assert.equal(rendered, true);
+        delivered = true;
+      },
+      async (component, { props }) => {
+        assert.equal(component, `#lib/emails/${template}.svelte`);
+        assert.equal(props.name, args[1]);
+        assert.equal(props.url, args.at(-1));
+        if (name === "sendChangeEmail") assert.equal(props.newEmail, args[2]);
+        rendered = true;
+        return "<html></html>";
+      },
+    );
+
+    await helpers[name](...args);
+    assert.equal(delivered, true);
+  });
+
   test(`${name} waits for SMTP delivery`, async (t) => {
     const delivery = Promise.withResolvers<void>();
     const started = Promise.withResolvers<void>();

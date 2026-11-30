@@ -1,6 +1,7 @@
 import * as env from "$app/env/private";
 import nodemailer from "nodemailer";
 import pLimit from "p-limit";
+import layoutStyles from "#lib/emails/email.css?raw";
 import { Renderer } from "@better-svelte-email/server";
 import VerifyEmail from "#lib/emails/verify-email.svelte";
 import ResetPassword from "#lib/emails/reset-password.svelte";
@@ -23,7 +24,7 @@ export const transporter = nodemailer.createTransport({
   },
 });
 
-const { render } = new Renderer();
+const { render } = new Renderer({ customCSS: layoutStyles });
 
 export async function sendVerifyEmail(to: string, name: string, url: string) {
   const html = await render(VerifyEmail, { props: { name, url } });

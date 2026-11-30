@@ -1,16 +1,15 @@
 <script lang="ts">
   import { APP_NAME } from "#lib/meta.js";
   import {
-    Html,
-    Head,
     Body,
-    Preview,
+    Button,
     Container,
+    Head,
+    Html,
+    Link,
+    Preview,
     Section,
     Text,
-    Button,
-    Row,
-    Link,
   } from "@better-svelte-email/components";
 
   let {
@@ -33,15 +32,13 @@
           An account deletion was requested for your {APP_NAME} account. If this was you, click the button
           below to delete your account
         </Text>
-        <Row>
-          <Button pX={16} pY={8} class="btn bg-error text-error-content" href={url}>
-            Delete Account
-          </Button>
-        </Row>
+        <Button pX={16} pY={8} class="btn bg-error text-error-content" href={url}>
+          Delete Account
+        </Button>
         <Text>If the button didn't work, copy and paste this link into your browser</Text>
         <Link href={url} class="break-all">{url}</Link>
         <Text>
-          If you didn't request an email change, sign in and change your password immediately.
+          If you didn't request an account deletion, sign in and change your password immediately.
         </Text>
         <Text>Do not share this email with anyone.</Text>
       </Section>

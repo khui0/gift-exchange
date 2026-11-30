@@ -1,16 +1,15 @@
 <script lang="ts">
   import { APP_NAME } from "#lib/meta.js";
   import {
-    Html,
-    Head,
     Body,
-    Preview,
+    Button,
     Container,
+    Head,
+    Html,
+    Link,
+    Preview,
     Section,
     Text,
-    Button,
-    Row,
-    Link,
   } from "@better-svelte-email/components";
 
   let {
@@ -32,9 +31,7 @@
         <Text>
           Thank you for signing up for {APP_NAME}. Click the button below to verify your email
         </Text>
-        <Row>
-          <Button pX={16} pY={8} class="btn" href={url}>Verify Email</Button>
-        </Row>
+        <Button pX={16} pY={8} class="btn" href={url}>Verify Email</Button>
         <Text>If the button didn't work, copy and paste this link into your browser</Text>
         <Link href={url} class="break-all">{url}</Link>
       </Section>

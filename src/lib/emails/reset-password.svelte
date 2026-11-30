@@ -1,16 +1,15 @@
 <script lang="ts">
   import { APP_NAME } from "#lib/meta.js";
   import {
-    Html,
-    Head,
     Body,
-    Preview,
+    Button,
     Container,
+    Head,
+    Html,
+    Link,
+    Preview,
     Section,
     Text,
-    Button,
-    Row,
-    Link,
   } from "@better-svelte-email/components";
 
   let {
@@ -33,9 +32,7 @@
           A password reset was requested for your {APP_NAME} account. If this was you, click the button
           below to reset your password
         </Text>
-        <Row>
-          <Button pX={16} pY={8} class="btn" href={url}>Reset Password</Button>
-        </Row>
+        <Button pX={16} pY={8} class="btn" href={url}>Reset Password</Button>
         <Text>If the button didn't work, copy and paste this link into your browser</Text>
         <Link href={url} class="break-all">{url}</Link>
         <Text>If you didn't request a password reset, you can safely ignore this message.</Text>
