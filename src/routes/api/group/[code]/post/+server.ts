@@ -116,19 +116,31 @@ export async function PATCH({ request, locals, params }) {
     return error(403, "You do not have permissions to pin posts");
   }
 
+  const postFilter = and(
+    eq(swapGroupPost.id, id),
+    eq(swapGroupPost.groupId, group.groupId),
+    message !== undefined ? eq(swapGroupPost.userId, locals.user.id) : undefined,
+  );
+
+  const [existingPost] = await db
+    .select({ message: swapGroupPost.message })
+    .from(swapGroupPost)
+    .where(postFilter);
+
+  if (!existingPost) {
+    error(404, "Post not found or not editable");
+  }
+
+  const messageChanged = message !== undefined && message !== existingPost.message;
+
   const [updatedPost] = await db
     .update(swapGroupPost)
     .set({
       message,
       pinned,
+      editedAt: messageChanged ? new Date() : undefined,
     })
-    .where(
-      and(
-        eq(swapGroupPost.id, id),
-        eq(swapGroupPost.groupId, group.groupId),
-        message !== undefined ? eq(swapGroupPost.userId, locals.user.id) : undefined,
-      ),
-    )
+    .where(postFilter)
     .returning({ id: swapGroupPost.id });
 
   if (!updatedPost) {

@@ -13,7 +13,7 @@ import * as schema from "../src/lib/server/db/schema.ts";
 
 type Member = { id: string; name: string };
 type MessageMember = Member & { message: string };
-type Post = { id: number; name: string | null; message: string };
+type Post = { id: number; name: string | null; message: string; editedAt: Date | null };
 type WishlistItem = Pick<
   typeof schema.swapGroupWishlistItem.$inferSelect,
   "id" | "name" | "url" | "notes" | "updatedAt"
@@ -69,6 +69,7 @@ function fixture(t: TestContext) {
       id INTEGER PRIMARY KEY,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      edited_at TEXT,
       group_id INTEGER NOT NULL,
       user_id TEXT NOT NULL,
       message TEXT NOT NULL,
@@ -132,9 +133,13 @@ function fixture(t: TestContext) {
     }
     return {
       rows: rows.map((row) =>
-        row.map((value, index) =>
-          columns[index].name === "closed" && value !== null ? Boolean(value) : value,
-        ),
+        row.map((value, index) => {
+          // PostgreSQL returns timestamp text without an ISO timezone suffix.
+          if (columns[index].name.endsWith("_at") && typeof value === "string") {
+            return value.replace(/Z$/, "");
+          }
+          return columns[index].name === "closed" && value !== null ? Boolean(value) : value;
+        }),
       ),
     };
   });
@@ -448,6 +453,38 @@ test("message edits preserve pins and cannot change another author's message", a
   const ownPost = sqlite.prepare("SELECT message, pinned FROM swap_group_post WHERE id = 2").get();
   assert.equal(ownPost?.message, "Owner edit");
   assert.equal(ownPost?.pinned, 1);
+});
+
+test("only message changes set the post's edit timestamp", async (t) => {
+  const { postRoute, load, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Member post" }));
+  const readPost = async () => (await load(event("owner"))).joined.posts[0];
+  assert.equal((await readPost()).editedAt, null);
+
+  for (const pinned of [true, false]) {
+    await postRoute.PATCH(event("owner", { id: 1, pinned }));
+    assert.equal((await readPost()).editedAt, null);
+  }
+  await postRoute.PATCH(event("recipient", { id: 1, message: "  Member post  " }));
+  assert.equal((await readPost()).editedAt, null);
+
+  const before = Date.now();
+  await postRoute.PATCH(event("recipient", { id: 1, message: "Changed message" }));
+  const edited = (await readPost()).editedAt;
+  assert.ok(edited instanceof Date);
+  assert.ok(edited.getTime() >= before && edited.getTime() <= Date.now());
+
+  // A distinct prior edit date makes an accidental timestamp update detectable.
+  const previousEdit = "2026-01-01 12:00:00";
+  sqlite.prepare("UPDATE swap_group_post SET edited_at = ? WHERE id = 1").run(previousEdit);
+  for (const pinned of [true, false]) {
+    await postRoute.PATCH(event("owner", { id: 1, pinned }));
+    assert.equal((await readPost()).editedAt?.toISOString(), "2026-01-01T12:00:00.000Z");
+  }
+  await postRoute.PATCH(event("recipient", { id: 1, message: "  Changed message  " }));
+  assert.equal((await readPost()).editedAt?.toISOString(), "2026-01-01T12:00:00.000Z");
+  await postRoute.PATCH(event("recipient", { id: 1, message: "Another edit" }));
+  assert.ok(((await readPost()).editedAt?.getTime() ?? 0) >= before);
 });
 
 test("non-owners cannot pin or unpin posts, including during message edits", async (t) => {

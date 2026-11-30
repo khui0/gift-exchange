@@ -94,6 +94,7 @@ export async function load({ locals, params }) {
       message: swapGroupPost.message,
       createdAt: swapGroupPost.createdAt,
       updatedAt: swapGroupPost.updatedAt,
+      editedAt: swapGroupPost.editedAt,
       pinned: swapGroupPost.pinned,
     })
     .from(swapGroupPost)

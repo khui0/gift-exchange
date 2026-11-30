@@ -83,6 +83,7 @@ test(
         id SERIAL PRIMARY KEY,
         group_id INTEGER NOT NULL REFERENCES swap_group(id) ON DELETE CASCADE,
         user_id TEXT NOT NULL, message TEXT NOT NULL,
+        pinned BOOLEAN DEFAULT false, edited_at TIMESTAMP,
         created_at TIMESTAMP NOT NULL DEFAULT now(), updated_at TIMESTAMP NOT NULL DEFAULT now()
       );
     `);

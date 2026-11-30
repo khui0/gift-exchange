@@ -70,10 +70,10 @@
               ? dayjs(post.createdAt).format("M/D/YYYY")
               : dayjs(post.createdAt).fromNow()}
           </span>
-          {#if !dayjs(post.createdAt).isSame(dayjs(post.updatedAt))}
+          {#if post.editedAt}
             <span
               class="text-base-content/50"
-              title="Edited on {dayjs(post.updatedAt).format('llll')}"
+              title="Edited on {dayjs(post.editedAt).format('llll')}"
             >
               (edited)
             </span>

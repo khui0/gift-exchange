@@ -161,6 +161,7 @@ export const swapGroupPost = pgTable("swap_group_post", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  editedAt: timestamp("edited_at"),
   groupId: integer("group_id")
     .notNull()
     .references(() => swapGroup.id, { onDelete: "cascade" }), // Delete post on group deletion
