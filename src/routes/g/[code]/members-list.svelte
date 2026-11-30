@@ -22,7 +22,7 @@
   let currentUserIdToRemove: { id: string; name: string } | null = $state(null);
 </script>
 
-<ul class="mt-3 flex flex-col gap-2">
+<ul class="mt-5 flex flex-col gap-2">
   {#each joined.members.filter((m) => m.id !== joined.self.id) as member (member.id)}
     <UserCard name={member.name} owner={member.id === joined.group.owner?.id}>
       <button

@@ -116,7 +116,7 @@
 }
 
 @utility container-dotted {
-  @apply rounded-field border-2 border-dashed;
+  @apply rounded-box border-2 border-dashed;
 }
 
 @utility container-badge {

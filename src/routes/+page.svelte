@@ -20,7 +20,7 @@
     {/each}
   {:else}
     <div class="flex h-14 items-center justify-center container-dotted p-4 text-center">
-      <p class="font-semibold text-base-content/80">Create a group or join an existing one</p>
+      <p class="text-base-content/50">Create a group or join an existing one</p>
     </div>
   {/if}
 </ul>

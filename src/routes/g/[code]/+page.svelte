@@ -54,9 +54,8 @@
       </div>
     </section>
     <section>
-      <h2>You</h2>
+      <h2>Members</h2>
       <SelfCard joined={data.joined} />
-      <h2 class="mt-5">Group members</h2>
       <MembersList joined={data.joined} />
     </section>
   </div>
