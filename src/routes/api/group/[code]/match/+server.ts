@@ -9,7 +9,7 @@ import {
 import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { swap } from "./swap.js";
-import { sendGroupNotification } from "#lib/server/email.js";
+import { sendGroupNotification } from "#lib/server/email.svelte.js";
 import { APP_URL } from "$app/env/private";
 
 // Generate group matches

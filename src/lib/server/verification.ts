@@ -3,7 +3,7 @@ import { APIError } from "better-auth";
 import { and, eq, lte } from "drizzle-orm";
 import { db } from "#lib/server/db/index.js";
 import { verification } from "#lib/server/db/schema.js";
-import { sendVerifyEmail } from "./email";
+import { sendVerifyEmail } from "./email.svelte";
 
 export async function sendVerificationEmailWithCooldown(
   user: { id: string; email: string; name: string },

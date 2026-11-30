@@ -14,11 +14,11 @@
 
   let {
     name = APP_NAME + " user",
-    url,
+    groupUrl,
     groupName,
   }: {
     name: string;
-    url: string;
+    groupUrl: string;
     groupName: string;
   } = $props();
 </script>
@@ -35,7 +35,7 @@
         </Text>
         <Text>Find out who you'll be gifting to...</Text>
         <Row>
-          <Button pX={16} pY={8} class="btn" href={url}>View Results</Button>
+          <Button pX={16} pY={8} class="btn" href={groupUrl}>View Results</Button>
         </Row>
         <Text>
           If the button didn't work, sign into {APP_NAME} to view your recipient.

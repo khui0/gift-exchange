@@ -3,7 +3,7 @@ import { APP_URL, BETTER_AUTH_SECRET } from "$app/env/private";
 import { getRequestEvent } from "$app/server";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { sendChangeEmail, sendDeleteAccount, sendResetPassword } from "./server/email";
+import { sendChangeEmail, sendDeleteAccount, sendResetPassword } from "#lib/server/email.svelte.ts";
 import { createAuthMiddleware } from "better-auth/api";
 import { sendVerificationEmailWithCooldown } from "./server/verification";
 import { sveltekitCookies } from "better-auth/svelte-kit";
