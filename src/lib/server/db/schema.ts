@@ -75,7 +75,7 @@ export const swapGroup = pgTable("swap_group", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-  ownerId: text("owner_id"),
+  ownerId: text("owner_id").references(() => user.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   description: text("description").notNull(),
   pattern: integer("banner").default(1),
