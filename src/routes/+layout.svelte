@@ -6,6 +6,7 @@
   import Truncate from "#lib/components/ui/truncate.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import "@fontsource-variable/figtree";
   import dayjs from "dayjs";
   import localizedFormat from "dayjs/plugin/localizedFormat";
@@ -60,6 +61,11 @@
     </div>
   </header>
   <main class="flex flex-1 flex-col">
+    {#if page.route.id !== "/(auth)/reset-password" && ["TOKEN_EXPIRED", "INVALID_TOKEN"].includes(page.url.searchParams.get("error") ?? "")}
+      <div role="alert" class="mb-4 alert alert-error">
+        This account link is invalid or has expired. Please request a new email.
+      </div>
+    {/if}
     {@render children()}
   </main>
   <footer

@@ -35,13 +35,7 @@ function fixture(page: "register" | "login") {
   }[] = [];
   const authClient = {
     signUp: {
-      email: async (
-        _body: unknown,
-        callbacks: { onRequest: () => void; onSuccess: () => void },
-      ) => {
-        callbacks.onRequest();
-        callbacks.onSuccess();
-      },
+      email: async () => ({}),
     },
     signIn: { email: async () => ({ error: { code: "EMAIL_NOT_VERIFIED" } }) },
     sendVerificationEmail: (body: { email: string; callbackURL: string }) =>
@@ -65,7 +59,7 @@ function fixture(page: "register" | "login") {
         case "$app/paths":
           return { resolve: (path: string) => path };
         case "$app/state":
-          return { page: { url: new URL("http://localhost:3000") } };
+          return { page: { url: new URL("http://localhost:3000?code=invitation") } };
         default:
           throw new Error(`Unexpected import: ${name}`);
       }

@@ -1,15 +1,19 @@
 import { db } from "#lib/server/db/index.js";
-import { APP_URL } from "$app/env/private";
+import { APP_URL, BETTER_AUTH_SECRET } from "$app/env/private";
+import { getRequestEvent } from "$app/server";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { sendChangeEmail, sendDeleteAccount, sendResetPassword } from "./server/email";
 import { createAuthMiddleware } from "better-auth/api";
 import { sendVerificationEmailWithCooldown } from "./server/verification";
+import { sveltekitCookies } from "better-auth/svelte-kit";
 
 export const auth = betterAuth({
   baseURL: APP_URL,
+  secret: BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
     provider: "pg",
+    transaction: true,
   }),
   user: {
     changeEmail: {
@@ -28,6 +32,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
     onExistingUserSignUp: async ({ user }, request): Promise<void> => {
       if (user.emailVerified) return;
 
@@ -67,4 +72,5 @@ export const auth = betterAuth({
       }
     }),
   },
+  plugins: [sveltekitCookies(getRequestEvent)],
 });

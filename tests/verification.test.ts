@@ -6,6 +6,7 @@ import test, { type TestContext } from "node:test";
 import { runInNewContext } from "node:vm";
 import * as betterAuth from "better-auth";
 import * as authApi from "better-auth/api";
+import * as svelteKit from "better-auth/svelte-kit";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import * as operators from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pg-proxy";
@@ -56,7 +57,14 @@ function fixture(t: TestContext) {
           case "#lib/server/db/schema.js":
             return schema;
           case "$app/env/private":
-            return { APP_URL: "http://localhost:3000" };
+            return {
+              APP_URL: "http://localhost:3000",
+              BETTER_AUTH_SECRET: "test-verification-secret-at-least-32-characters",
+            };
+          case "$app/server":
+            return { getRequestEvent: () => undefined };
+          case "better-auth/svelte-kit":
+            return svelteKit;
           case "better-auth":
             return {
               ...betterAuth,
