@@ -13,6 +13,7 @@
   import relativeTime from "dayjs/plugin/relativeTime";
   import TablerPlus from "~icons/tabler/plus";
   import "../app.css";
+  import GithubIcon from "~icons/simple-icons/github";
 
   dayjs.extend(relativeTime);
   dayjs.extend(localizedFormat);
@@ -41,6 +42,13 @@
       {#if $session.data === null}
         <a class="btn btn-accent" href={resolve("/(auth)/register")}>Create Account</a>
         <a class="btn" href={resolve("/(auth)/login")}>Sign In</a>
+        <a
+          class="btn btn-square"
+          href="https://github.com/khui0/gift-exchange"
+          target="_blank"
+          rel="external noopener noreferrer"
+          aria-label="GitHub"><GithubIcon /></a
+        >
       {:else}
         <Dropdown align="start" type="accent">
           <TablerPlus />
