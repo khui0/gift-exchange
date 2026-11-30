@@ -5,9 +5,9 @@
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.js";
   import type { PageProps } from "./$types";
-  import AlertsList from "./alerts-list.svelte";
   import Anonymous from "./anonymous.svelte";
   import ControlsBar from "./controls-bar.svelte";
+  import GroupAlerts from "./group-alerts.svelte";
   import MembersList from "./members-list.svelte";
   import PostsList from "./posts-list.svelte";
   import SelfCard from "./self-card.svelte";
@@ -44,7 +44,7 @@
   <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-[4fr_3fr]">
     <section>
       <h2>Feed</h2>
-      <AlertsList joined={data.joined} {resultsModal} />
+      <GroupAlerts joined={data.joined} {resultsModal} />
       <div class="hidden sm:block">
         <PostsList joined={data.joined} />
       </div>
