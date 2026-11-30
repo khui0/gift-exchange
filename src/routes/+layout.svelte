@@ -59,5 +59,19 @@
       {/if}
     </div>
   </header>
-  {@render children()}
+  <main class="flex-1">
+    {@render children()}
+  </main>
+  <footer
+    class="mt-10 flex flex-wrap items-center justify-center gap-x-2 py-3 text-sm text-base-content/50"
+  >
+    <a class="font-semibold" href="http://kennyhui.dev" target="_blank" rel="noopener noreferrer">
+      kennyhui.dev
+    </a>
+    &bullet;
+    <p>
+      Need help? <a class="font-semibold" href="mailto:support@kennyhui.dev">support@kennyhui.dev</a
+      >
+    </p>
+  </footer>
 </div>
