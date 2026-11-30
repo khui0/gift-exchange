@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgTable,
   serial,
@@ -166,3 +167,22 @@ export const swapGroupPost = pgTable("swap_group_post", {
   userId: text("user_id").notNull(),
   message: text("message").notNull(),
 });
+
+export const swapGroupWishlistItem = pgTable(
+  "swap_group_wishlist_item",
+  {
+    id: serial("id").primaryKey(),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => swapGroupMember.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    url: text("url"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("wishlist_item_member_idx").on(table.memberId)],
+);

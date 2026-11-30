@@ -1,6 +1,7 @@
 <script lang="ts">
   import CreatePostModal from "#lib/components/group/create-post-modal.svelte";
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
+  import WishlistModal from "#lib/components/group/wishlist-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
@@ -11,6 +12,7 @@
 
   let inviteModal = <Modal>$state();
   let createPostModal = <CreatePostModal>$state();
+  let wishlistModal = <WishlistModal>$state();
   let editGroupModal = <EditGroupModal>$state();
   let deleteGroupConfirm = <Confirm>$state();
   let leaveGroupConfirm = <Confirm>$state();
@@ -37,6 +39,7 @@
     <button class="btn btn-accent" onclick={createPostModal.show} disabled={joined.archived}>
       Create Post
     </button>
+    <button class="btn" onclick={wishlistModal.show} disabled={joined.archived}> Wishlist </button>
   </div>
   <div class="flex flex-wrap gap-2">
     {#if joined.isOwner}
@@ -91,6 +94,8 @@
 </Modal>
 
 <CreatePostModal bind:this={createPostModal} code={joined.group.code} />
+
+<WishlistModal bind:this={wishlistModal} code={joined.group.code} />
 
 <EditGroupModal bind:this={editGroupModal} code={joined.group.code} />
 
