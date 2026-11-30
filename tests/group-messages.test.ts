@@ -14,6 +14,10 @@ import * as schema from "../src/lib/server/db/schema.ts";
 type Member = { id: string; name: string };
 type MessageMember = Member & { message: string };
 type Post = { id: number; name: string | null; message: string };
+type WishlistItem = Pick<
+  typeof schema.swapGroupWishlistItem.$inferSelect,
+  "id" | "name" | "url" | "notes" | "updatedAt"
+>;
 type Event = {
   locals: { user?: { id: string }; session?: object };
   params: { code: string };
@@ -21,7 +25,12 @@ type Event = {
 };
 type Handler = (event: Event) => Promise<Response>;
 type Load = (event: Event) => Promise<{
-  joined: { self: MessageMember; members: Member[]; match: MessageMember | null; posts: Post[] };
+  joined: {
+    self: MessageMember & { wishlist: WishlistItem[] };
+    members: Member[];
+    match: MessageMember | null;
+    posts: Post[];
+  };
 }>;
 
 function fixture(t: TestContext) {
@@ -64,6 +73,16 @@ function fixture(t: TestContext) {
       user_id TEXT NOT NULL,
       message TEXT NOT NULL,
       ${foreignKeys(schema.swapGroupPost).join(",\n")}
+    );
+    CREATE TABLE swap_group_wishlist_item (
+      id INTEGER PRIMARY KEY,
+      member_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      url TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      ${foreignKeys(schema.swapGroupWishlistItem).join(",\n")}
     );
     INSERT INTO "user" VALUES ('owner', 'Owner'), ('recipient', 'Recipient'),
       ('bystander', 'Bystander'), ('newcomer', 'Newcomer');
@@ -161,6 +180,52 @@ function assertPrivateMemberList(members: Member[]) {
     assert.deepEqual(Object.keys(member).sort(), ["id", "name"]);
   }
 }
+
+test("group loader returns an empty wishlist when the member has no items", async (t) => {
+  const { load, event } = fixture(t);
+
+  const { joined } = await load(event("bystander"));
+
+  assert.deepEqual(joined.self.wishlist, []);
+});
+
+test("group loader scopes wishlists by member and group and orders recently updated items first", async (t) => {
+  const { load, event, sqlite } = fixture(t);
+  sqlite.exec(`
+    INSERT INTO swap_group_wishlist_item (id, member_id, name, url, notes, updated_at) VALUES
+      (1, 2, 'Other group item', NULL, NULL, '2026-01-03 00:00:00'),
+      (2, 3, 'Scarf', NULL, NULL, '2026-01-01 00:00:00'),
+      (3, 1, 'Another member item', NULL, NULL, '2026-01-03 00:00:00'),
+      (4, 3, 'Book', 'https://example.com/book', 'Paperback', '2026-01-02 00:00:00'),
+      (5, 3, 'Game', NULL, NULL, '2026-01-02 00:00:00');
+  `);
+
+  const { joined } = await load(event("recipient"));
+
+  assert.deepEqual(joined.self.wishlist, [
+    {
+      id: 4,
+      name: "Book",
+      url: "https://example.com/book",
+      notes: "Paperback",
+      updatedAt: new Date("2026-01-02T00:00:00Z"),
+    },
+    {
+      id: 5,
+      name: "Game",
+      url: null,
+      notes: null,
+      updatedAt: new Date("2026-01-02T00:00:00Z"),
+    },
+    {
+      id: 2,
+      name: "Scarf",
+      url: null,
+      notes: null,
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+    },
+  ]);
+});
 
 test("recipient messages stay in their group after leaving and rejoining", async (t) => {
   const { route, load, event } = fixture(t);

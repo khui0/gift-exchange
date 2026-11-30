@@ -21,7 +21,7 @@
       class="max-w-full overflow-hidden text-sm text-ellipsis whitespace-nowrap text-base-content/50"
     >
       {#if item.url}
-        <a href={item.url} target="_blank" rel="noopener noreferrer">{item.url}</a>
+        <a href={item.url} target="_blank" rel="external noopener noreferrer">{item.url}</a>
       {:else}
         No URL
       {/if}

@@ -79,7 +79,7 @@
   {statusMessage}
 </FormStatus>
 <div class="mt-4 flex flex-col gap-1 self-stretch text-center">
-  <button class="btn btn-accent" onclick={register}>
+  <button class="btn btn-accent" disabled={formState === FormState.Pending} onclick={register}>
     {#if formState === FormState.Pending}
       <span class="loading loading-sm loading-spinner"></span>
     {:else}

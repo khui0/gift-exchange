@@ -46,7 +46,9 @@
 
 <Modal title="Your wishlist" bind:this={modal}>
   <p class="text-sm">Items on your wishlist are visible to everyone in the group</p>
-  <button class="btn self-start btn-accent mt-1" onclick={createWishlistItemModal.show}>Add Item</button>
+  <button class="btn mt-1 self-start btn-accent" onclick={createWishlistItemModal.show}>
+    Add Item
+  </button>
   <ul class="mt-5 flex w-full flex-col gap-2">
     {#each joined.self.wishlist as item (item.id)}
       <WishlistItem {item}>
