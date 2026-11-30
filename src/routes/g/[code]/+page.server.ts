@@ -5,6 +5,7 @@ import {
   swapGroupMember,
   swapGroupPost,
   swapGroupRestriction,
+  swapGroupWishlistItem,
   user,
 } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
@@ -149,10 +150,26 @@ export async function load({ locals, params }) {
         .limit(1)
     ).at(0) ?? null;
 
+  const wishlist = await db
+    .select({
+      id: swapGroupWishlistItem.id,
+      name: swapGroupWishlistItem.name,
+      url: swapGroupWishlistItem.url,
+      notes: swapGroupWishlistItem.notes,
+      updatedAt: swapGroupWishlistItem.updatedAt,
+    })
+    .from(swapGroupWishlistItem)
+    .innerJoin(swapGroupMember, eq(swapGroupWishlistItem.memberId, swapGroupMember.id))
+    .where(and(eq(swapGroupMember.groupId, group.id), eq(swapGroupMember.userId, locals.user.id)))
+    .orderBy(desc(swapGroupWishlistItem.updatedAt), asc(swapGroupWishlistItem.id));
+
   return {
     joined: {
       group,
-      self,
+      self: {
+        ...self,
+        wishlist,
+      },
       members,
       posts,
       restrictions,

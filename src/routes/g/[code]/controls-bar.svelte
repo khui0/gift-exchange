@@ -95,7 +95,7 @@
 
 <CreatePostModal bind:this={createPostModal} code={joined.group.code} />
 
-<WishlistModal bind:this={wishlistModal} code={joined.group.code} />
+<WishlistModal bind:this={wishlistModal} {joined} />
 
 <EditGroupModal bind:this={editGroupModal} code={joined.group.code} />
 
