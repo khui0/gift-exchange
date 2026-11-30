@@ -24,25 +24,32 @@
     nameValue = name;
     wishlistValue = [];
     formState = FormState.Pending;
+    statusMessage = "";
     modal.show();
 
-    const response = await fetch(`/api/group/${code}/wishlist?userId=${userId}`, {
-      method: "GET",
-    });
+    const failureMessage = "Unable to load wishlist. Please try again.";
 
-    if (response.ok) {
-      const wishlist = (await response.json()) as Wishlist;
-      if (currentRequest === requestId) {
-        wishlistValue = wishlist;
+    try {
+      const response = await fetch(`/api/group/${code}/wishlist?userId=${userId}`, {
+        method: "GET",
+      });
+      const result = await response.json();
+
+      if (currentRequest !== requestId) return;
+
+      if (!response.ok) {
+        formState = FormState.Error;
+        statusMessage = result.message || failureMessage;
+        return;
       }
-    } else {
-      formState = FormState.Error;
-      statusMessage = (await response.json()).message;
-      return;
-    }
 
-    if (currentRequest === requestId) {
+      wishlistValue = result as Wishlist;
       formState = FormState.Idle;
+    } catch {
+      if (currentRequest !== requestId) return;
+
+      formState = FormState.Error;
+      statusMessage = failureMessage;
     }
   }
 </script>
