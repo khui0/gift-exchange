@@ -121,25 +121,30 @@ export async function load({ locals, params }) {
       )
     : null;
 
-  const match = (
-    await db
-      .select({
-        id: swapGroupMatch.recipientId,
-        name: user.name,
-        message: swapGroupMember.message,
-      })
-      .from(swapGroupMatch)
-      .innerJoin(user, eq(swapGroupMatch.recipientId, user.id))
-      // Fix: prevent recipient messages from being read from another group.
-      .innerJoin(
-        swapGroupMember,
-        and(
-          eq(swapGroupMatch.recipientId, swapGroupMember.userId),
-          eq(swapGroupMatch.groupId, swapGroupMember.groupId),
-        ),
-      )
-      .where(and(eq(swapGroupMatch.groupId, group.id), eq(swapGroupMatch.senderId, locals.user.id)))
-  )[0];
+  const match =
+    (
+      await db
+        .select({
+          id: swapGroupMatch.recipientId,
+          name: user.name,
+          message: swapGroupMember.message,
+          updatedAt: swapGroupMatch.updatedAt,
+        })
+        .from(swapGroupMatch)
+        .innerJoin(user, eq(swapGroupMatch.recipientId, user.id))
+        // Fix: prevent recipient messages from being read from another group.
+        .innerJoin(
+          swapGroupMember,
+          and(
+            eq(swapGroupMatch.recipientId, swapGroupMember.userId),
+            eq(swapGroupMatch.groupId, swapGroupMember.groupId),
+          ),
+        )
+        .where(
+          and(eq(swapGroupMatch.groupId, group.id), eq(swapGroupMatch.senderId, locals.user.id)),
+        )
+        .limit(1)
+    ).at(0) ?? null;
 
   return {
     joined: {
@@ -148,8 +153,8 @@ export async function load({ locals, params }) {
       members,
       posts,
       restrictions,
-      isOwner: isOwner,
-      match: match ?? null,
+      isOwner,
+      match,
     },
   };
 }

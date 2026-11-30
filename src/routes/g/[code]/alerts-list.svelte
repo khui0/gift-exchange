@@ -3,6 +3,7 @@
   import Modal from "#lib/components/ui/modal.svelte";
   import { EMAIL_SENDER } from "#lib/meta.ts";
   import type { JoinedGroup } from "#lib/types.ts";
+  import dayjs from "dayjs";
 
   let {
     joined,
@@ -27,13 +28,17 @@
         marked as spam
       </p>
     </Alert>
-  {:else}
+  {/if}
+  {#if joined.match !== null}
     <Alert type="info">
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p>Matches have been picked!</p>
-        <button class="btn btn-accent btn-sm" onclick={resultsModal.show}>
-          View Your Recipient
-        </button>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div>
+          <p>Matches have been picked!</p>
+          <p class="mt-1 text-sm text-base-content/50">
+            Updated {dayjs(joined.match.updatedAt).fromNow()}
+          </p>
+        </div>
+        <button class="btn btn-accent" onclick={resultsModal.show}>View Your Recipient</button>
       </div>
     </Alert>
   {/if}

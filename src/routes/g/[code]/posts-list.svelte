@@ -41,7 +41,11 @@
     <li class="flex flex-col py-2">
       <div class="flex justify-between gap-2">
         <p class="inline-flex flex-wrap gap-x-3">
-          <span class="font-semibold wrap-anywhere">{post.name}</span>
+          {#if post.name}
+            <span class="font-semibold wrap-anywhere">{post.name}</span>
+          {:else}
+            <span class="wrap-anywhere text-base-content/50">Deleted user</span>
+          {/if}
           <span class="text-base-content/50" title={dayjs(post.createdAt).format("llll")}>
             {dayjs(post.createdAt).isBefore(dayjs().subtract(1, "week"))
               ? dayjs(post.createdAt).format("M/D/YYYY")

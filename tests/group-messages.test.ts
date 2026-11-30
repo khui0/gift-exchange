@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 import { error } from "@sveltejs/kit";
 import * as operators from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pg-proxy";
-import { getTableConfig } from "drizzle-orm/pg-core";
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import ts from "typescript";
 import * as z from "zod";
 import * as schema from "../src/lib/server/db/schema.ts";
@@ -27,12 +27,13 @@ type Load = (event: Event) => Promise<{
 function fixture(t: TestContext) {
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
-  const postForeignKeys = getTableConfig(schema.swapGroupPost).foreignKeys.map((key) => {
-    const { columns, foreignTable, foreignColumns } = key.reference();
-    return `FOREIGN KEY (${columns.map((column) => column.name).join(", ")})
-      REFERENCES "${operators.getTableName(foreignTable)}" (${foreignColumns.map((column) => column.name).join(", ")})
-      ON DELETE ${key.onDelete ?? "no action"}`;
-  });
+  const foreignKeys = (table: PgTable) =>
+    getTableConfig(table).foreignKeys.map((key) => {
+      const { columns, foreignTable, foreignColumns } = key.reference();
+      return `FOREIGN KEY (${columns.map((column) => column.name).join(", ")})
+        REFERENCES "${operators.getTableName(foreignTable)}" (${foreignColumns.map((column) => column.name).join(", ")})
+        ON DELETE ${key.onDelete ?? "no action"}`;
+    });
   // Exercise the routes' real Drizzle queries against disposable SQL data.
   sqlite.exec(`
     PRAGMA automatic_index=OFF;
@@ -41,8 +42,11 @@ function fixture(t: TestContext) {
     CREATE TABLE swap_group (id INTEGER PRIMARY KEY,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      owner_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE, name TEXT NOT NULL,
-      description TEXT NOT NULL, banner INTEGER DEFAULT 1, code TEXT NOT NULL UNIQUE, closed INTEGER);
+      owner_id TEXT${schema.swapGroup.ownerId.notNull ? " NOT NULL" : ""}, name TEXT NOT NULL,
+      description TEXT NOT NULL, banner INTEGER DEFAULT 1, code TEXT NOT NULL UNIQUE, closed INTEGER
+      ${foreignKeys(schema.swapGroup)
+        .map((key) => `, ${key}`)
+        .join("\n")});
     CREATE TABLE swap_group_member (id INTEGER PRIMARY KEY,
       joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       group_id INTEGER NOT NULL REFERENCES swap_group(id) ON DELETE CASCADE,
@@ -59,7 +63,7 @@ function fixture(t: TestContext) {
       group_id INTEGER NOT NULL,
       user_id TEXT NOT NULL,
       message TEXT NOT NULL,
-      ${postForeignKeys.join(",\n")}
+      ${foreignKeys(schema.swapGroupPost).join(",\n")}
     );
     INSERT INTO "user" VALUES ('owner', 'Owner'), ('recipient', 'Recipient'),
       ('bystander', 'Bystander'), ('newcomer', 'Newcomer');
@@ -357,6 +361,27 @@ test("deleting an author preserves their posts and loads them without an author 
     assert.equal(posts[0].name, null);
   }
   await assert.rejects(postRoute.DELETE(event("owner", { id: 1 })), { status: 403 });
+});
+
+test("deleting an owner clears ownership while preserving groups, members, and posts", async (t) => {
+  const { postRoute, load, event, sqlite } = fixture(t);
+  await postRoute.POST(event("owner", { message: "Owner post" }));
+  await postRoute.POST(event("recipient", { message: "Member post" }));
+
+  sqlite.prepare('DELETE FROM "user" WHERE id = ?').run("owner");
+
+  const groups = sqlite.prepare("SELECT id, owner_id FROM swap_group ORDER BY id").all();
+  assert.deepEqual(
+    groups.map((group) => [group.id, group.owner_id]),
+    [
+      [1, null],
+      [2, null],
+    ],
+  );
+  const { joined } = await load(event("recipient"));
+  assert.deepEqual(joined.members.map((member) => member.id).sort(), ["bystander", "recipient"]);
+  assert.deepEqual(joined.posts.map((post) => post.message).sort(), ["Member post", "Owner post"]);
+  assert.equal(joined.posts.find((post) => post.message === "Owner post")?.name, null);
 });
 
 test("deleting a group still deletes its posts without affecting other groups", async (t) => {

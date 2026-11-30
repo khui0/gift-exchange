@@ -66,7 +66,7 @@
 
 <Modal title="Exclude recipients" bind:this={modal}>
   <p class="text-sm">
-    Who is <b>{currentUser?.name}</b> allowed to receive as a recipient?
+    Who is <span class="font-semibold">{currentUser?.name}</span> allowed to receive as a recipient?
   </p>
   <ul class="flex flex-col gap-2">
     {#each members.filter((user) => user.id !== currentUser?.id) as member (member.id)}
@@ -92,6 +92,11 @@
       </li>
     {/each}
   </ul>
+  <p class="text-sm text-base-content/50">
+    Restrictions only apply in one direction. If you want to prevent anyone from receiving <span
+      class="font-semibold">{currentUser?.name}</span
+    > as a recipient, you must do so separately
+  </p>
   <FormStatus state={formState}>
     {statusMessage}
   </FormStatus>

@@ -63,10 +63,14 @@
   <Modal bind:this={resultsModal} title="You'll be gifting to...">
     {#if data.joined.match !== null}
       <p class="my-2 text-4xl font-semibold">{data.joined.match.name}</p>
-      <p class="text-sm text-base-content/50">Message to you:</p>
-      <p>
-        {data.joined.match.message || ""}
-      </p>
+      {#if data.joined.match.message}
+        <p class="text-sm text-base-content/50">Message to you:</p>
+        <p>
+          {data.joined.match.message || ""}
+        </p>
+      {:else}
+        <p class="text-sm text-base-content/50">They didn't leave a message</p>
+      {/if}
     {:else}
       <Alert type="error">
         <p>
