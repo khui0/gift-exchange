@@ -34,11 +34,11 @@
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
           <div>
             <p>Matches have been picked!</p>
-            <p class="mt-1 text-sm text-base-content/50">
+            <p class="text-sm text-base-content/50">
               Updated {dayjs(joined.match.updatedAt).fromNow()}
             </p>
           </div>
-          <button class="btn btn-accent" onclick={resultsModal.show}>View Your Recipient</button>
+          <button class="btn btn-accent" onclick={resultsModal.show}>View Results</button>
         </div>
       </Alert>
     {/if}
