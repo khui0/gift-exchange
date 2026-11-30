@@ -19,7 +19,7 @@ type WishlistItem = Pick<
   "id" | "name" | "url" | "notes" | "updatedAt"
 >;
 type Event = {
-  locals: { user?: { id: string }; session?: object };
+  locals: { user?: { id: string; name?: string }; session?: object };
   params: { code: string };
   request: { json: () => Promise<unknown> };
   url: URL;
@@ -138,9 +138,15 @@ function fixture(t: TestContext) {
     }
     return {
       rows: rows.map((row) =>
-        row.map((value, index) =>
-          columns[index].name === "closed" && value !== null ? Boolean(value) : value,
-        ),
+        row.map((value, index) => {
+          const name = columns[index].name;
+          if (name === "closed" && value !== null) return Boolean(value);
+          // Match PostgreSQL's timestamp-without-time-zone output for updated values.
+          if ((name === "created_at" || name === "updated_at") && typeof value === "string") {
+            return value.replace(/Z$/, "");
+          }
+          return value;
+        }),
       ),
     };
   });
@@ -557,6 +563,36 @@ test("joining a group creates an empty message and repeated joins preserve it", 
   assert.equal(second.joined.self.message, "My message");
   assert.equal(second.joined.members.filter((member) => member.id === "newcomer").length, 1);
   assertPrivateMemberList(second.joined.members);
+});
+
+test("post mutations return the saved post for immediate feed updates", async (t) => {
+  const { postRoute, event } = fixture(t);
+  const create = event("recipient", { message: "  New post  ", userId: "owner" });
+  create.locals.user = { id: "recipient", name: "Recipient" };
+  const response = await postRoute.POST(create);
+  assert.equal(response.status, 201);
+  const created = await response.json();
+  assert.deepEqual(Object.keys(created).sort(), [
+    "createdAt",
+    "id",
+    "message",
+    "name",
+    "updatedAt",
+    "userId",
+  ]);
+  assert.equal(created.message, "New post");
+  assert.equal(created.name, "Recipient");
+  assert.equal(created.userId, "recipient");
+  assert.ok(Number.isFinite(Date.parse(created.createdAt)));
+
+  const update = event("recipient", { id: created.id, message: "  Edited post  " });
+  update.locals.user = create.locals.user;
+  const updated = await (await postRoute.PATCH(update)).json();
+  assert.equal(updated.id, created.id);
+  assert.equal(updated.createdAt, created.createdAt);
+  assert.equal(updated.message, "Edited post");
+  assert.equal(updated.name, "Recipient");
+  assert.ok(Date.parse(updated.updatedAt) >= Date.parse(created.updatedAt));
 });
 
 test("members can create, edit, and delete only their own posts in the requested group", async (t) => {

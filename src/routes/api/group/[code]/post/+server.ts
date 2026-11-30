@@ -11,6 +11,13 @@ const postId = z.int32().positive();
 const createPostSchema = z.object({ message });
 const updatePostSchema = z.object({ id: postId, message });
 const deletePostSchema = z.object({ id: postId });
+const postFields = {
+  id: swapGroupPost.id,
+  userId: swapGroupPost.userId,
+  message: swapGroupPost.message,
+  createdAt: swapGroupPost.createdAt,
+  updatedAt: swapGroupPost.updatedAt,
+};
 
 // Read posts
 export async function GET({ url, locals, params }) {
@@ -60,7 +67,7 @@ export async function POST({ request, locals, params }) {
   const code = params.code;
   const userId = locals.user.id;
 
-  await db.transaction(async (tx) => {
+  const post = await db.transaction(async (tx) => {
     const group = (
       await tx
         .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
@@ -84,17 +91,19 @@ export async function POST({ request, locals, params }) {
       error(409, "Group has reached its post limit");
     }
 
-    await tx
+    const [createdPost] = await tx
       .insert(swapGroupPost)
       .values({
         groupId: group.groupId,
         userId,
         message: message,
       })
-      .onConflictDoNothing();
+      .returning(postFields);
+
+    return createdPost;
   });
 
-  return Response.json({}, { status: 201 });
+  return Response.json({ ...post, name: locals.user.name }, { status: 201 });
 }
 
 // Update post
@@ -144,13 +153,13 @@ export async function PATCH({ request, locals, params }) {
         eq(swapGroupPost.userId, locals.user.id),
       ),
     )
-    .returning({ id: swapGroupPost.id });
+    .returning(postFields);
 
   if (!updatedPost) {
     error(404, "Post not found or not editable");
   }
 
-  return Response.json({}, { status: 200 });
+  return Response.json({ ...updatedPost, name: locals.user.name }, { status: 200 });
 }
 
 // Delete post

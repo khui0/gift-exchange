@@ -2,10 +2,10 @@
   import FormField from "#lib/components/form/form-field.svelte";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
-  import { refreshAll } from "$app/navigation";
-  import { FormState } from "#lib/types.ts";
+  import { FormState, type Post } from "#lib/types.ts";
+  import { postFromJson } from "#lib/posts-feed.svelte.js";
 
-  let { code }: { code: string } = $props();
+  let { code, onupdated }: { code: string; onupdated: (post: Post) => void } = $props();
 
   let formState = $state(FormState.Idle);
   let statusMessage = $state("");
@@ -24,6 +24,7 @@
 
   async function submit(e: Event) {
     e.preventDefault();
+    if (formState === FormState.Pending) return;
 
     if (!idValue) return;
 
@@ -33,23 +34,24 @@
       return;
     }
 
-    const response = await fetch(`/api/group/${code}/post`, {
-      method: "PATCH",
-      body: JSON.stringify({
-        id: idValue,
-        message: postValue,
-      }),
-    });
+    const notify = onupdated;
+    formState = FormState.Pending;
+    try {
+      const response = await fetch(`/api/group/${code}/post`, {
+        method: "PATCH",
+        body: JSON.stringify({ id: idValue, message: postValue }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || "Unable to update post");
+      notify(postFromJson(body));
 
-    if (response.ok) {
       formState = FormState.Success;
       statusMessage = "Updated post";
 
       modal.close();
-      refreshAll();
-    } else {
+    } catch (error) {
       formState = FormState.Error;
-      statusMessage = (await response.json()).message;
+      statusMessage = error instanceof Error ? error.message : "Unable to update post";
     }
   }
 </script>
@@ -65,12 +67,13 @@
       rows="5"
       placeholder="What's on your mind?"
       bind:value={postValue}
+      disabled={formState === FormState.Pending}
     ></textarea>
   </FormField>
   <FormStatus state={formState}>
     {statusMessage}
   </FormStatus>
   {#snippet buttons()}
-    <button class="btn" onclick={submit}>Save</button>
+    <button class="btn" onclick={submit} disabled={formState === FormState.Pending}>Save</button>
   {/snippet}
 </Modal>

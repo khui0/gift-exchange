@@ -5,12 +5,12 @@
   import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
-  import { type JoinedGroup } from "#lib/types.ts";
+  import { type JoinedGroup, type Post } from "#lib/types.ts";
   import { deleteGroup, generateMatches, leaveGroup, resetMatches } from "./group-actions";
   import MessageIcon from "~icons/tabler/message";
   import BookmarkHeartIcon from "~icons/tabler/bookmark-heart";
 
-  let { joined }: { joined: JoinedGroup } = $props();
+  let { joined, oncreated }: { joined: JoinedGroup; oncreated: (post: Post) => void } = $props();
 
   let inviteModal = <Modal>$state();
   let createPostModal = <CreatePostModal>$state();
@@ -99,7 +99,7 @@
   {/snippet}
 </Modal>
 
-<CreatePostModal bind:this={createPostModal} code={joined.group.code} />
+<CreatePostModal bind:this={createPostModal} code={joined.group.code} {oncreated} />
 
 <WishlistModal bind:this={wishlistModal} {joined} />
 
