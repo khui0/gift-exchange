@@ -11,8 +11,10 @@
     <li>Email address</li>
     <li>Display name</li>
   </ul>
-  <p>We also store data that you create such as, groups, posts, or wishlist items you created.</p>
-  <p>When data is no longer needed, we delete or anonymize it.</p>
+  <p>
+    We also store data that you create such as, groups, posts, or wishlist items you created. When
+    data is no longer needed, we delete or anonymize it.
+  </p>
   <h3>How do we use this data?</h3>
   <p>
     We use this data to provide you with {APP_NAME} services. Additionally, your email address may be
@@ -61,7 +63,7 @@
   <p>
     We take measures to ensure your data is being stored securely by following industry best
     practices. For example, data is encrypted in transit and passwords are hashed. However, no
-    system is 100# secure.
+    system is 100% secure.
   </p>
   <h3>Third parties</h3>
   <p>We do not sell your data or share it for advertising.</p>

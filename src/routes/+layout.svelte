@@ -69,6 +69,8 @@
       kennyhui.dev
     </a>
     &bullet;
+    <a href={resolve("/privacy")}>Privacy Policy</a>
+    &bullet;
     <p>
       Need help? <a class="font-semibold" href="mailto:support@kennyhui.dev">support@kennyhui.dev</a
       >
