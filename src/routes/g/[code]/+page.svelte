@@ -1,5 +1,6 @@
 <script lang="ts">
   import GroupBanner from "#lib/components/group/group-banner.svelte";
+  import ViewWishlistModal from "#lib/components/group/view-wishlist-modal.svelte";
   import Alert from "#lib/components/ui/alert.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.js";
@@ -15,6 +16,7 @@
 
   let resultsModal = <Modal>$state();
   let postsModal = <Modal>$state();
+  let viewWishlistModal = <ViewWishlistModal>$state();
 </script>
 
 <svelte:head>
@@ -72,6 +74,17 @@
       {:else}
         <p class="text-sm text-base-content/50">They didn't leave a message</p>
       {/if}
+      <button
+        class="btn mt-1 self-start"
+        onclick={() => {
+          if (!data.joined.match) {
+            return;
+          }
+          viewWishlistModal.show(data.joined.match.id, data.joined.match.name);
+        }}
+      >
+        Need inspiration?
+      </button>
     {:else}
       <Alert type="error">
         <p>
@@ -85,4 +98,6 @@
   <Modal bind:this={postsModal} title="Posts">
     <PostsList joined={data.joined} />
   </Modal>
+
+  <ViewWishlistModal bind:this={viewWishlistModal} code={data.joined.group.code} />
 {/if}

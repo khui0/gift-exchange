@@ -161,7 +161,7 @@ export async function load({ locals, params }) {
     .from(swapGroupWishlistItem)
     .innerJoin(swapGroupMember, eq(swapGroupWishlistItem.memberId, swapGroupMember.id))
     .where(and(eq(swapGroupMember.groupId, group.id), eq(swapGroupMember.userId, locals.user.id)))
-    .orderBy(desc(swapGroupWishlistItem.updatedAt), asc(swapGroupWishlistItem.id));
+    .orderBy(desc(swapGroupWishlistItem.updatedAt));
 
   return {
     joined: {

@@ -1,7 +1,7 @@
 import { db } from "#lib/server/db/index.js";
 import { swapGroup, swapGroupMember, swapGroupWishlistItem } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import * as z from "zod";
 
 const name = z.string().trim().min(1).max(100);
@@ -12,6 +12,47 @@ const itemId = z.int32().positive();
 const createItemSchema = z.object({ name, url, notes });
 const updateItemSchema = z.object({ id: itemId, name, url, notes });
 const deleteItemSchema = z.object({ id: itemId });
+
+export async function GET({ locals, params, url }) {
+  if (!locals.session || !locals.user) {
+    return error(401, "Unauthorized");
+  }
+
+  const code = params.code;
+  const userId = url.searchParams.get("userId");
+
+  if (!userId) {
+    return error(400, "Missing userId");
+  }
+
+  const group = (
+    await db
+      .select({ id: swapGroup.id })
+      .from(swapGroup)
+      .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
+      .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, locals.user.id)))
+      .limit(1)
+  ).at(0);
+
+  if (!group) {
+    error(403, "You don't have access to this group");
+  }
+
+  const wishlist = await db
+    .select({
+      id: swapGroupWishlistItem.id,
+      name: swapGroupWishlistItem.name,
+      url: swapGroupWishlistItem.url,
+      notes: swapGroupWishlistItem.notes,
+      updatedAt: swapGroupWishlistItem.updatedAt,
+    })
+    .from(swapGroupWishlistItem)
+    .innerJoin(swapGroupMember, eq(swapGroupWishlistItem.memberId, swapGroupMember.id))
+    .where(and(eq(swapGroupMember.groupId, group.id), eq(swapGroupMember.userId, userId)))
+    .orderBy(desc(swapGroupWishlistItem.updatedAt));
+
+  return Response.json(wishlist, { status: 200 });
+}
 
 // Create wishlist item
 export async function POST({ request, locals, params }) {

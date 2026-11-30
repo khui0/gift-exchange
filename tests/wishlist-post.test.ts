@@ -62,6 +62,7 @@ test(
       locals: { user?: { id: string }; session?: object };
       params: { code: string };
       request: Request;
+      url: URL;
     };
     const source = readFileSync(
       new URL("../src/routes/api/group/[code]/wishlist/+server.ts", import.meta.url),
@@ -88,13 +89,14 @@ test(
       }
     };
     runInNewContext(code, { module, exports: module.exports, require, Response });
-    const { POST, DELETE } = module.exports as Record<
-      "POST" | "DELETE",
+    const { GET, POST, DELETE } = module.exports as Record<
+      "GET" | "POST" | "DELETE",
       (event: Event) => Promise<Response>
     >;
     const event = (body: unknown, userId = "alice", code = "current"): Event => ({
       locals: { user: { id: userId }, session: {} },
       params: { code },
+      url: new URL(`http://localhost/api/group/${code}/wishlist`),
       request: new Request("http://localhost/api/group/current/wishlist", {
         method: "POST",
         body: JSON.stringify(body),
@@ -113,6 +115,53 @@ test(
       await client`INSERT INTO swap_group_wishlist_item (member_id, name)
       SELECT 2, 'Item ' || n FROM generate_series(1, 99) AS n`;
     }
+    const getEvent = (targetId = "alice", viewerId = "bob", code = "current"): Event => {
+      const request = event({}, viewerId, code);
+      request.url.searchParams.set("userId", targetId);
+      return request;
+    };
+
+    await t.test("only current group members can read wishlists", async () => {
+      await seed();
+      await POST(event({ name: "Alice item" }));
+      await assert.rejects(GET({ ...getEvent(), locals: {} }), { status: 401 });
+      await assert.rejects(GET(event({})), { status: 400 });
+      await assert.rejects(GET(getEvent("alice", "outsider")), { status: 403 });
+      await assert.rejects(GET(getEvent("alice", "bob", "missing")), { status: 403 });
+      await assert.rejects(GET(getEvent("alice", "bob", "other")), { status: 403 });
+      await client`DELETE FROM swap_group_member WHERE group_id = 1 AND user_id = 'bob'`;
+      await assert.rejects(GET(getEvent()), { status: 403 });
+    });
+
+    await t.test("reads the selected member's wishlist only in the requested group", async () => {
+      await seed();
+      await POST(event({ name: "Alice current item" }));
+      await POST(event({ name: "Alice other item" }, "alice", "other"));
+      await POST(event({ name: "Bob item" }, "bob"));
+      const response = await GET(getEvent());
+      assert.equal(response.status, 200);
+      const items = await response.json();
+      assert.deepEqual(
+        items.map((item: { name: string }) => item.name),
+        ["Alice current item"],
+      );
+      assert.deepEqual(Object.keys(items[0]).sort(), ["id", "name", "notes", "updatedAt", "url"]);
+      assert.deepEqual(await (await GET(getEvent("owner"))).json(), []);
+      const own = await GET(getEvent("alice", "alice", "other"));
+      assert.deepEqual(
+        (await own.json()).map((item: { name: string }) => item.name),
+        ["Alice other item"],
+      );
+    });
+
+    await t.test("wishlists remain readable in archived groups", async () => {
+      await seed();
+      await POST(event({ name: "Alice item" }));
+      await client`UPDATE swap_group SET owner_id = NULL WHERE id = 1`;
+      const response = await GET(getEvent());
+      assert.equal(response.status, 200);
+      assert.equal((await response.json())[0].name, "Alice item");
+    });
 
     await t.test("creates trimmed items for the authenticated membership", async () => {
       await seed();

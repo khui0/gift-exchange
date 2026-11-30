@@ -6,6 +6,8 @@
   import type { JoinedGroup } from "#lib/types.ts";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
   import { removeUser } from "./group-actions";
+  import BookmarkHeartIcon from "~icons/tabler/bookmark-heart";
+  import ViewWishlistModal from "#lib/components/group/view-wishlist-modal.svelte";
 
   let {
     joined,
@@ -13,6 +15,7 @@
     joined: JoinedGroup;
   } = $props();
 
+  let viewWishlistModal = <ViewWishlistModal>$state();
   let editRestrictionsModal = <EditRestrictionsModal>$state();
   let deleteUserConfirm = <Confirm>$state();
 
@@ -22,6 +25,15 @@
 <ul class="mt-3 flex flex-col gap-2">
   {#each joined.members.filter((m) => m.id !== joined.self.id) as member (member.id)}
     <UserCard name={member.name} owner={member.id === joined.group.owner?.id}>
+      <button
+        class="btn btn-square btn-ghost"
+        aria-label="View wishlist"
+        onclick={() => {
+          viewWishlistModal.show(member.id, member.name);
+        }}
+      >
+        <BookmarkHeartIcon />
+      </button>
       {#if joined.isOwner}
         <ContextMenu square type="ghost" align="end">
           <DotsVerticalIcon />
@@ -48,6 +60,8 @@
     </UserCard>
   {/each}
 </ul>
+
+<ViewWishlistModal bind:this={viewWishlistModal} code={joined.group.code} />
 
 {#if joined.restrictions}
   <EditRestrictionsModal

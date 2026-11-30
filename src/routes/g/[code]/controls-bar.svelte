@@ -8,7 +8,7 @@
   import { type JoinedGroup } from "#lib/types.ts";
   import { deleteGroup, generateMatches, leaveGroup, resetMatches } from "./group-actions";
   import MessageIcon from "~icons/tabler/message";
-  import HeartIcon from "~icons/tabler/heart";
+  import BookmarkHeartIcon from "~icons/tabler/bookmark-heart";
 
   let { joined }: { joined: JoinedGroup } = $props();
 
@@ -43,7 +43,7 @@
       Create Post
     </button>
     <button class="btn" onclick={wishlistModal.show} disabled={joined.archived}>
-      <HeartIcon />
+      <BookmarkHeartIcon />
       Wishlist
     </button>
   </div>

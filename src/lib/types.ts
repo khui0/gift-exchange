@@ -6,6 +6,7 @@ export type GroupRecord = typeof swapGroup.$inferSelect;
 export type Group = NonNullable<PageData["groups"]>[number];
 export type JoinedGroup = NonNullable<GroupPageData["joined"]>;
 export type GroupDetails = NonNullable<GroupPageData["joined"]>["group"];
+export type Wishlist = JoinedGroup["self"]["wishlist"];
 export type WishlistItem = JoinedGroup["self"]["wishlist"][number];
 
 export const FormState = {
