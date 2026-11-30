@@ -11,10 +11,8 @@
   <meta property="og:title" content={APP_NAME} />
 </svelte:head>
 
-<h2 class="mt-5">Open groups you're in</h2>
-<p class="text-sm text-base-content/50">
-  People can still join these groups. Matches have not yet been picked
-</p>
+<h2 class="mt-5">Open groups</h2>
+<p class="text-sm text-base-content/50">Matches have not been picked yet</p>
 <ul class="mt-5 flex flex-col gap-2">
   {#if data.groups?.filter((g) => !g.archived).some((g) => !g.closed)}
     {#each data.groups?.filter((g) => !g.closed && !g.archived) as group (group.code)}
@@ -28,7 +26,7 @@
 </ul>
 {#if data.groups?.filter((g) => !g.archived).some((g) => g.closed)}
   <h2 class="mt-5">Closed groups</h2>
-  <p class="text-sm text-base-content/50">Matches have already been picked. Joining is disabled</p>
+  <p class="text-sm text-base-content/50">Matches have already been picked</p>
   <ul class="mt-5 flex flex-col gap-2">
     {#each data.groups?.filter((g) => g.closed && !g.archived) as group (group.code)}
       <GroupCard {group} />

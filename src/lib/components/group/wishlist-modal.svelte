@@ -49,25 +49,27 @@
   <button class="btn mt-1 self-start btn-accent" onclick={createWishlistItemModal.show}>
     Add Item
   </button>
-  <ul class="mt-5 flex w-full flex-col gap-2">
-    {#each joined.self.wishlist as item (item.id)}
-      <WishlistItem {item}>
-        <button
-          onclick={() => {
-            editWishlistItemModal.show(item.id, item.name, item.url, item.notes);
-          }}
-        >
-          Edit
-        </button>
-        <button
-          onclick={() => {
-            deleteItemId = item.id;
-            deleteWishlistItemConfirm.prompt();
-          }}>Delete</button
-        >
-      </WishlistItem>
-    {/each}
-  </ul>
+  {#if joined.self.wishlist.length > 0}
+    <ul class="mt-5 flex w-full flex-col gap-2">
+      {#each joined.self.wishlist as item (item.id)}
+        <WishlistItem {item}>
+          <button
+            onclick={() => {
+              editWishlistItemModal.show(item.id, item.name, item.url, item.notes);
+            }}
+          >
+            Edit
+          </button>
+          <button
+            onclick={() => {
+              deleteItemId = item.id;
+              deleteWishlistItemConfirm.prompt();
+            }}>Delete</button
+          >
+        </WishlistItem>
+      {/each}
+    </ul>
+  {/if}
   <FormStatus state={formState}>
     {statusMessage}
   </FormStatus>

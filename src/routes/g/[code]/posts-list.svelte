@@ -40,7 +40,7 @@
     {@const self = post.userId === joined.self.id}
     <li class="flex flex-col py-2">
       <div class="flex justify-between gap-2">
-        <p class="inline-flex flex-wrap gap-x-3">
+        <p class="inline-flex flex-wrap items-center gap-x-2">
           {#if post.name}
             <span class="font-semibold wrap-anywhere">{post.name}</span>
           {:else}

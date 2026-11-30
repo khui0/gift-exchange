@@ -7,6 +7,8 @@
   import Modal from "#lib/components/ui/modal.svelte";
   import { type JoinedGroup } from "#lib/types.ts";
   import { deleteGroup, generateMatches, leaveGroup, resetMatches } from "./group-actions";
+  import MessageIcon from "~icons/tabler/message";
+  import HeartIcon from "~icons/tabler/heart";
 
   let { joined }: { joined: JoinedGroup } = $props();
 
@@ -37,9 +39,13 @@
 <div class="mt-2 flex flex-wrap justify-between gap-2">
   <div class="flex flex-wrap gap-2">
     <button class="btn btn-accent" onclick={createPostModal.show} disabled={joined.archived}>
+      <MessageIcon />
       Create Post
     </button>
-    <button class="btn" onclick={wishlistModal.show} disabled={joined.archived}> Wishlist </button>
+    <button class="btn" onclick={wishlistModal.show} disabled={joined.archived}>
+      <HeartIcon />
+      Wishlist
+    </button>
   </div>
   <div class="flex flex-wrap gap-2">
     {#if joined.isOwner}
