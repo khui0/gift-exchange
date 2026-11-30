@@ -4,7 +4,6 @@
   import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
-  import { APP_NAME } from "#lib/meta.ts";
   import { type JoinedGroup } from "#lib/types.ts";
   import { deleteGroup, generateMatches, leaveGroup, resetMatches } from "./group-actions";
 
@@ -22,7 +21,6 @@
 
   async function share() {
     const data: ShareData = {
-      text: `Join my ${APP_NAME} group!`,
       url: shareUrl,
     };
 
