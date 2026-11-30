@@ -20,7 +20,7 @@
     name={group.name}
     description={group.description}
     pattern={group.pattern || 1}
-    status={group.owner === null ? "Archived" : null}
+    status={group.archived ? "Archived" : null}
   />
   <div class="mt-2 flex justify-between gap-5">
     <p class="overflow-hidden px-1 text-sm text-ellipsis whitespace-nowrap">

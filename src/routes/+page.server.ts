@@ -4,7 +4,7 @@ import { desc, eq, or } from "drizzle-orm";
 
 export async function load({ locals }) {
   if (locals.user && locals.session) {
-    const userGroups = await db
+    const groups = await db
       .selectDistinct({
         createdAt: swapGroup.createdAt,
         updatedAt: swapGroup.updatedAt,
@@ -22,7 +22,12 @@ export async function load({ locals }) {
       .orderBy(desc(swapGroup.updatedAt));
 
     return {
-      groups: userGroups,
+      groups: groups.map((group) => {
+        return {
+          ...group,
+          archived: group.owner === null,
+        };
+      }),
     };
   }
 }
