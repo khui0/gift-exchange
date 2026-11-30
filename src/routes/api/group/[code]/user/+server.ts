@@ -61,6 +61,10 @@ export async function PATCH({ request, locals, params }) {
     return error(400, "Group does not exist");
   }
 
+  if (group.ownerId === null) {
+    return error(403, "Group is read only");
+  }
+
   const body = await request.json();
 
   if (body.message.length > 250) {
