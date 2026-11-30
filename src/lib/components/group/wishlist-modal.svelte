@@ -2,7 +2,6 @@
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState } from "#lib/types.ts";
-  import { refreshAll } from "$app/navigation";
 
   let {
     code,
@@ -16,27 +15,9 @@
   let modal = <Modal>$state();
 
   export function show() {
+    code = code;
     formState = FormState.Idle;
     modal.show();
-  }
-
-  async function submit(e: Event) {
-    e.preventDefault();
-
-    const response = await fetch(`/api/group/${code}/restriction`, {
-      method: "PUT",
-      body: JSON.stringify({}),
-    });
-
-    if (response.ok) {
-      formState = FormState.Success;
-      statusMessage = "Updated";
-
-      refreshAll();
-    } else {
-      formState = FormState.Error;
-      statusMessage = (await response.json()).message;
-    }
   }
 </script>
 
@@ -68,7 +49,4 @@
   <FormStatus state={formState}>
     {statusMessage}
   </FormStatus>
-  {#snippet buttons()}
-    <button class="btn" onclick={submit}>Save</button>
-  {/snippet}
 </Modal>

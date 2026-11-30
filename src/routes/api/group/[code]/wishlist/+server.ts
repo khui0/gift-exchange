@@ -1,5 +1,5 @@
 import { db } from "#lib/server/db/index.js";
-import { swapGroup, swapGroupMember, swapGroupPost, swapGroupWishlistItem } from "#lib/server/db/schema.js";
+import { swapGroup, swapGroupMember, swapGroupWishlistItem } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 import * as z from "zod";
@@ -13,7 +13,7 @@ const createItemSchema = z.object({ name, url, notes });
 const updateItemSchema = z.object({ id: itemId, name, url, notes });
 const deleteItemSchema = z.object({ id: itemId });
 
-// Create post
+// Create wishlist item
 export async function POST({ request, locals, params }) {
   if (!locals.session || !locals.user) {
     return error(401, "Unauthorized");
@@ -33,42 +33,51 @@ export async function POST({ request, locals, params }) {
   const { name, url, notes } = result.data;
 
   const code = params.code;
+  const userId = locals.user.id;
 
-  const group = (
-    await db
-      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
-      .from(swapGroup)
-      .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
-      .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, locals.user.id)))
-  )[0];
+  await db.transaction(async (tx) => {
+    const group = (
+      await tx
+        .select({
+          groupId: swapGroup.id,
+          ownerId: swapGroup.ownerId,
+          memberId: swapGroupMember.id,
+        })
+        .from(swapGroup)
+        .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
+        .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, userId)))
+        .for("update", { of: swapGroupMember })
+    )[0];
 
-  if (!group) {
-    return error(403, "You don't have access to this group");
-  }
+    if (!group) {
+      return error(403, "You don't have access to this group");
+    }
 
-  if (group.ownerId === null) {
-    return error(403, "Group is read only");
-  }
+    if (group.ownerId === null) {
+      return error(403, "Group is read only");
+    }
 
-  const total = await db.$count(swapGroupWishlistItem, and(eq(swapGroupWishlistItem, group.groupId)));
+    const total = await tx.$count(
+      swapGroupWishlistItem,
+      eq(swapGroupWishlistItem.memberId, group.memberId),
+    );
 
-  if (total >= 500) {
-    error(409, "Group has reached its post limit");
-  }
+    if (total >= 100) {
+      error(409, "You cannot have more than 100 wishlist items");
+    }
 
-  await db
-    .insert(swapGroupPost)
-    .values({
-      groupId: group.groupId,
-      userId: locals.user.id,
-      message: message,
-    })
-    .onConflictDoNothing();
+    await tx.insert(swapGroupWishlistItem).values({
+      memberId: group.memberId,
+      name,
+      url,
+      notes,
+    });
+  });
 
   return Response.json({}, { status: 201 });
 }
 
-// Update post
+// Update wishlist item
 export async function PATCH({ request, locals, params }) {
   if (!locals.session || !locals.user) {
     return error(401, "Unauthorized");
@@ -85,13 +94,17 @@ export async function PATCH({ request, locals, params }) {
     error(400, result.error.issues[0].message);
   }
 
-  const { id, message } = result.data;
+  const { id, name, url, notes } = result.data;
 
   const code = params.code;
 
   const group = (
     await db
-      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
+      .select({
+        groupId: swapGroup.id,
+        ownerId: swapGroup.ownerId,
+        memberId: swapGroupMember.id,
+      })
       .from(swapGroup)
       .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
       .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, locals.user.id)))
@@ -106,16 +119,12 @@ export async function PATCH({ request, locals, params }) {
   }
 
   const [updatedPost] = await db
-    .update(swapGroupPost)
-    .set({ message })
+    .update(swapGroupWishlistItem)
+    .set({ name, url, notes })
     .where(
-      and(
-        eq(swapGroupPost.id, id),
-        eq(swapGroupPost.groupId, group.groupId),
-        eq(swapGroupPost.userId, locals.user.id),
-      ),
+      and(eq(swapGroupWishlistItem.id, id), eq(swapGroupWishlistItem.memberId, group.memberId)),
     )
-    .returning({ id: swapGroupPost.id });
+    .returning({ id: swapGroupWishlistItem.id });
 
   if (!updatedPost) {
     error(404, "Post not found or not editable");
@@ -124,7 +133,7 @@ export async function PATCH({ request, locals, params }) {
   return Response.json({}, { status: 200 });
 }
 
-// Delete post
+// Delete wishlist item
 export async function DELETE({ request, locals, params }) {
   if (!locals.session || !locals.user) {
     return error(401, "Unauthorized");
@@ -147,7 +156,10 @@ export async function DELETE({ request, locals, params }) {
 
   const group = (
     await db
-      .select({ groupId: swapGroup.id })
+      .select({
+        groupId: swapGroup.id,
+        memberId: swapGroupMember.id,
+      })
       .from(swapGroup)
       .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
       .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, locals.user.id)))
@@ -157,31 +169,16 @@ export async function DELETE({ request, locals, params }) {
     return error(403, "You don't have access to this group");
   }
 
-  const post = (
-    await db
-      .select({
-        id: swapGroupPost.id,
-        groupId: swapGroupPost.groupId,
-        userId: swapGroupPost.userId,
-      })
-      .from(swapGroupPost)
-      .innerJoin(swapGroup, eq(swapGroupPost.groupId, swapGroup.id))
-      .where(and(eq(swapGroup.code, code), eq(swapGroupPost.id, id)))
-  )[0];
+  const [deletedItem] = await db
+    .delete(swapGroupWishlistItem)
+    .where(
+      and(eq(swapGroupWishlistItem.id, id), eq(swapGroupWishlistItem.memberId, group.memberId)),
+    )
+    .returning({ id: swapGroupWishlistItem.id });
 
-  if (!post) {
-    return error(404, "Unable to find post");
+  if (!deletedItem) {
+    error(404, "Wishlist item not found");
   }
 
-  // Prevent users from deleting other users' posts
-  if (post.userId !== locals.user.id) {
-    return error(403, "Unauthorized");
-  }
-
-  try {
-    await db.delete(swapGroupPost).where(eq(swapGroupPost.id, post.id));
-    return Response.json({}, { status: 200 });
-  } catch {
-    return error(500);
-  }
+  return Response.json({}, { status: 200 });
 }
