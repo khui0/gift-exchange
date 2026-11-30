@@ -1,10 +1,10 @@
 <script lang="ts">
   import { authClient } from "#lib/auth-client.ts";
+  import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import TablerLogout from "~icons/tabler/logout";
   import ThemeSelector from "../theme/theme-selector.svelte";
   import Truncate from "../ui/truncate.svelte";
-  import { refreshAll } from "$app/navigation";
 
   const session = authClient.useSession();
 </script>
@@ -26,7 +26,7 @@
       class="btn"
       onclick={async () => {
         await authClient.signOut();
-        refreshAll();
+        goto(resolve("/"));
       }}
     >
       <TablerLogout />Sign Out
