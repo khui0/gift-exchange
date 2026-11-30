@@ -6,7 +6,7 @@
 ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/khui0/gift-exchange?color=%230c4a6e)
 ![Website](https://img.shields.io/website?url=https%3A%2F%2Fgifts.kennyhui.dev%2F&color=%230c4a6e)
 
-### Try it here: [gifts.kennyhui.dev](https://gifts.kennyhui.dev/)
+### [gifts.kennyhui.dev](https://gifts.kennyhui.dev/)
 
 Platform for organizing Secret Santa and other gift exchange events. Users can set private messages, as well as post to the entire group. Group owners can configure restrictions to prevent certain users from being matched with others.
 
