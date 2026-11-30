@@ -1,7 +1,8 @@
 import { db } from "#lib/server/db/index.js";
 import { swapGroup, swapGroupMember, swapGroupPost } from "#lib/server/db/schema.js";
+import { getGroupPosts } from "#lib/server/group-posts.js";
 import { error } from "@sveltejs/kit";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import * as z from "zod";
 
 const message = z.string().trim().min(1).max(250);
@@ -10,6 +11,32 @@ const postId = z.int32().positive();
 const createPostSchema = z.object({ message });
 const updatePostSchema = z.object({ id: postId, message });
 const deletePostSchema = z.object({ id: postId });
+
+// Read posts
+export async function GET({ url, locals, params }) {
+  if (!locals.session || !locals.user) {
+    error(401, "Unauthorized");
+  }
+
+  const [group] = await db
+    .select({ id: swapGroup.id })
+    .from(swapGroup)
+    .leftJoin(swapGroupMember, eq(swapGroupMember.groupId, swapGroup.id))
+    .where(
+      and(
+        eq(swapGroup.code, params.code),
+        or(eq(swapGroup.ownerId, locals.user.id), eq(swapGroupMember.userId, locals.user.id)),
+      ),
+    )
+    .limit(1);
+
+  if (!group) {
+    error(403, "You don't have access to this group");
+  }
+
+  const page = await getGroupPosts(group.id, url.searchParams.get("cursor"));
+  return Response.json(page, { headers: { "Cache-Control": "private, no-store" } });
+}
 
 // Create post
 export async function POST({ request, locals, params }) {

@@ -17,6 +17,7 @@ type Event = {
   locals: { user?: { id: string }; session?: object };
   params: { code: string };
   request: Request;
+  url: URL;
 };
 type Handler = (event: Event) => Promise<Response>;
 
@@ -101,6 +102,8 @@ test(
             return { db };
           case "#lib/server/db/schema.js":
             return schema;
+          case "#lib/server/group-posts.js":
+            return loadModule("../src/lib/server/group-posts.ts");
           case "@sveltejs/kit":
             return { error };
           case "drizzle-orm":
@@ -126,7 +129,7 @@ test(
             throw new Error(`Unexpected test import: ${name}`);
         }
       };
-      runInNewContext(code, { module, exports: module.exports, require, Response, Set });
+      runInNewContext(code, { module, exports: module.exports, require, Response, Set, Buffer });
       return module.exports as Record<string, Handler>;
     }
     const create = loadModule("../src/routes/api/group/+server.ts");
@@ -138,6 +141,7 @@ test(
       locals: { user: { id: userId }, session: {} },
       params: { code },
       request: new Request("http://localhost", { method: "POST", body: JSON.stringify(body) }),
+      url: new URL(`http://localhost/api/group/${code}/post`),
     });
     async function seed() {
       notifications.length = 0;
@@ -151,6 +155,60 @@ test(
       await client`INSERT INTO swap_group_member (group_id, user_id, message) VALUES
         (1, 'owner', ''), (1, 'alice', ''), (1, 'bob', '')`;
     }
+    await t.test(
+      "post cursors preserve PostgreSQL microseconds after boundary deletion",
+      async () => {
+        await seed();
+        await client`INSERT INTO swap_group_post (group_id, user_id, message, created_at)
+        SELECT 1, 'alice', 'Post ' || n,
+          TIMESTAMP '2026-01-01 00:00:00' + n * INTERVAL '1 microsecond'
+        FROM generate_series(1, 45) AS n`;
+        const first = await (await post.GET(event())).json();
+        assert.deepEqual(
+          first.posts.map((item: { id: number }) => item.id),
+          Array.from({ length: 20 }, (_, i) => 45 - i),
+        );
+        assert.equal(first.posts[0].createdAt, "2026-01-01T00:00:00.000Z");
+        const cursor = JSON.parse(Buffer.from(first.nextCursor, "base64url").toString("utf8"));
+        assert.equal(cursor.createdAt, "2026-01-01T00:00:00.000026");
+
+        await client`DELETE FROM swap_group_post WHERE id = 26`;
+        await client`INSERT INTO swap_group_post (group_id, user_id, message, created_at)
+        VALUES (1, 'alice', 'New post', TIMESTAMP '2026-01-02')`;
+        const request = event();
+        request.url.searchParams.set("cursor", first.nextCursor);
+        const second = await (await post.GET(request)).json();
+        assert.deepEqual(
+          second.posts.map((item: { id: number }) => item.id),
+          Array.from({ length: 20 }, (_, i) => 25 - i),
+        );
+        request.url.searchParams.set("cursor", second.nextCursor);
+        const third = await (await post.GET(request)).json();
+        assert.deepEqual(
+          third.posts.map((item: { id: number }) => item.id),
+          [5, 4, 3, 2, 1],
+        );
+        assert.equal(third.nextCursor, null);
+      },
+    );
+
+    await t.test("post cursors paginate equal PostgreSQL timestamps by ID", async () => {
+      await seed();
+      await client`INSERT INTO swap_group_post (group_id, user_id, message, created_at)
+        SELECT 1, 'alice', 'Post ' || n, TIMESTAMP '2026-01-01 00:00:00.123456'
+        FROM generate_series(1, 21) AS n`;
+      const first = await (await post.GET(event())).json();
+      const request = event();
+      request.url.searchParams.set("cursor", first.nextCursor);
+      const second = await (await post.GET(request)).json();
+      assert.equal(first.posts.length, 20);
+      assert.deepEqual(
+        second.posts.map((item: { id: number }) => item.id),
+        [1],
+      );
+      assert.equal(second.nextCursor, null);
+    });
+
     async function waitForBlocked(count: number) {
       const deadline = Date.now() + 5000;
       while (Date.now() < deadline) {

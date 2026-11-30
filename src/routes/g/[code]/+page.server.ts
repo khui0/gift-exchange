@@ -3,11 +3,11 @@ import {
   swapGroup,
   swapGroupMatch,
   swapGroupMember,
-  swapGroupPost,
   swapGroupRestriction,
   swapGroupWishlistItem,
   user,
 } from "#lib/server/db/schema.js";
+import { getGroupPosts } from "#lib/server/group-posts.js";
 import { error } from "@sveltejs/kit";
 import { and, asc, desc, eq, or } from "drizzle-orm";
 
@@ -86,19 +86,7 @@ export async function load({ locals, params }) {
     .where(eq(swapGroupMember.groupId, group.id))
     .orderBy(asc(user.name));
 
-  const posts = await db
-    .select({
-      id: swapGroupPost.id,
-      name: user.name,
-      userId: swapGroupPost.userId,
-      message: swapGroupPost.message,
-      createdAt: swapGroupPost.createdAt,
-      updatedAt: swapGroupPost.updatedAt,
-    })
-    .from(swapGroupPost)
-    .leftJoin(user, eq(swapGroupPost.userId, user.id))
-    .where(eq(swapGroupPost.groupId, group.id))
-    .orderBy(desc(swapGroupPost.createdAt));
+  const { posts, nextCursor } = await getGroupPosts(group.id);
 
   const self = (
     await db
@@ -172,6 +160,7 @@ export async function load({ locals, params }) {
       },
       members,
       posts,
+      nextCursor,
       restrictions,
       isOwner,
       match,

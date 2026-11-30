@@ -22,6 +22,7 @@ type Event = {
   locals: { user?: { id: string }; session?: object };
   params: { code: string };
   request: { json: () => Promise<unknown> };
+  url: URL;
 };
 type Handler = (event: Event) => Promise<Response>;
 type Load = (event: Event) => Promise<{
@@ -30,12 +31,18 @@ type Load = (event: Event) => Promise<{
     members: Member[];
     match: MessageMember | null;
     posts: Post[];
+    nextCursor: string | null;
   };
 }>;
 
 function fixture(t: TestContext) {
   const sqlite = new DatabaseSync(":memory:");
   t.after(() => sqlite.close());
+  sqlite.function("to_char", { varargs: true }, (value) => {
+    const [date, time = "00:00:00"] = String(value).replace("T", " ").split(" ");
+    const [seconds, fraction = ""] = time.split(".");
+    return `${date}T${seconds}.${fraction.padEnd(6, "0")}`;
+  });
   const foreignKeys = (table: PgTable) =>
     getTableConfig(table).foreignKeys.map((key) => {
       const { columns, foreignTable, foreignColumns } = key.reference();
@@ -163,6 +170,8 @@ function fixture(t: TestContext) {
           return { db };
         case "#lib/server/db/schema.js":
           return schema;
+        case "#lib/server/group-posts.js":
+          return loadModule("../src/lib/server/group-posts.ts");
         case "@sveltejs/kit":
           return { error };
         case "drizzle-orm":
@@ -173,7 +182,15 @@ function fixture(t: TestContext) {
           throw new Error(`Unexpected test import: ${name}`);
       }
     };
-    runInNewContext(code, { module, exports: module.exports, require, Response, Date, Set });
+    runInNewContext(code, {
+      module,
+      exports: module.exports,
+      require,
+      Response,
+      Date,
+      Set,
+      Buffer,
+    });
     return module.exports as T;
   }
 
@@ -181,7 +198,7 @@ function fixture(t: TestContext) {
     "../src/routes/api/group/[code]/user/+server.ts",
   );
   const createRoute = loadModule<{ POST: Handler }>("../src/routes/api/group/+server.ts");
-  const postRoute = loadModule<{ POST: Handler; PATCH: Handler; DELETE: Handler }>(
+  const postRoute = loadModule<{ GET: Handler; POST: Handler; PATCH: Handler; DELETE: Handler }>(
     "../src/routes/api/group/[code]/post/+server.ts",
   );
   const { load } = loadModule<{ load: Load }>("../src/routes/g/[code]/+page.server.ts");
@@ -189,6 +206,7 @@ function fixture(t: TestContext) {
     locals: { user: { id: userId }, session: {} },
     params: { code },
     request: { json: async () => body },
+    url: new URL(`http://localhost/api/group/${code}/post`),
   });
   const otherMessage = () =>
     sqlite
@@ -202,6 +220,182 @@ function assertPrivateMemberList(members: Member[]) {
     assert.deepEqual(Object.keys(member).sort(), ["id", "name"]);
   }
 }
+
+function seedPosts(sqlite: DatabaseSync, count: number) {
+  const insert = sqlite.prepare(`INSERT INTO swap_group_post
+    (id, group_id, user_id, message, created_at, updated_at) VALUES (?, 1, 'recipient', ?, ?, ?)`);
+  for (let id = 1; id <= count; id++) {
+    const createdAt = `2026-01-01T00:00:00.${String(id).padStart(6, "0")}`;
+    insert.run(id, `Post ${id}`, createdAt, createdAt);
+  }
+}
+
+test("the loader and GET share 20-post pages with correct exhaustion boundaries", async (t) => {
+  for (const count of [0, 3, 20, 21, 40, 45]) {
+    await t.test(`${count} posts`, async (t) => {
+      const { load, postRoute, event, sqlite } = fixture(t);
+      seedPosts(sqlite, count);
+      const { joined } = await load(event("bystander"));
+      const response = await postRoute.GET(event("bystander"));
+      assert.equal(response.headers.get("cache-control"), "private, no-store");
+      let page = await response.json();
+      assert.deepEqual(
+        page,
+        JSON.parse(
+          JSON.stringify({
+            posts: joined.posts,
+            nextCursor: joined.nextCursor,
+          }),
+        ),
+      );
+      assert.equal(page.posts.length, Math.min(count, 20));
+      assert.equal(page.nextCursor !== null, count > 20);
+      if (page.posts.length) {
+        assert.deepEqual(Object.keys(page.posts[0]).sort(), [
+          "createdAt",
+          "id",
+          "message",
+          "name",
+          "updatedAt",
+          "userId",
+        ]);
+      }
+
+      const ids: number[] = page.posts.map((post: Post) => post.id);
+      while (page.nextCursor !== null) {
+        const request = event("bystander");
+        request.url.searchParams.set("cursor", page.nextCursor);
+        page = await (await postRoute.GET(request)).json();
+        assert.ok(page.posts.length <= 20);
+        ids.push(...page.posts.map((post: Post) => post.id));
+        assert.ok(ids.length <= count, "pagination must terminate without repeating posts");
+      }
+      assert.deepEqual(
+        ids,
+        Array.from({ length: count }, (_, i) => count - i),
+      );
+    });
+  }
+});
+
+test("post cursors sort matching timestamps by ID while prioritizing creation time", async (t) => {
+  const { postRoute, event, sqlite } = fixture(t);
+  seedPosts(sqlite, 45);
+  sqlite.exec(`UPDATE swap_group_post SET created_at = '2026-01-01T00:00:00.123456';
+    UPDATE swap_group_post SET created_at = '2026-01-02T00:00:00.000000' WHERE id = 1`);
+  const request = event("recipient");
+  const ids: number[] = [];
+  for (let batch = 0; batch < 3; batch++) {
+    const page = await (await postRoute.GET(request)).json();
+    ids.push(...page.posts.map((post: Post) => post.id));
+    if (batch < 2) request.url.searchParams.set("cursor", page.nextCursor);
+    else assert.equal(page.nextCursor, null);
+  }
+  assert.deepEqual(ids, [1, ...Array.from({ length: 44 }, (_, i) => 45 - i)]);
+});
+
+test("post cursors survive boundary deletion, skip newer inserts, and ignore edit times", async (t) => {
+  const { postRoute, event, sqlite } = fixture(t);
+  seedPosts(sqlite, 45);
+  const first = await (await postRoute.GET(event("recipient"))).json();
+  const boundary = first.posts.at(-1).id;
+  sqlite.prepare("DELETE FROM swap_group_post WHERE id IN (?, 10)").run(boundary);
+  sqlite.exec(`INSERT INTO swap_group_post (id, group_id, user_id, message, created_at)
+    VALUES (100, 1, 'recipient', 'New post', '2026-01-02T00:00:00.000000');
+    UPDATE swap_group_post SET message = 'Edited post', updated_at = '2099-01-01' WHERE id = 25`);
+
+  const request = event("recipient");
+  request.url.searchParams.set("cursor", first.nextCursor);
+  const second = await (await postRoute.GET(request)).json();
+  assert.equal(second.posts[0].id, 25);
+  assert.equal(second.posts[0].message, "Edited post");
+  request.url.searchParams.set("cursor", second.nextCursor);
+  const third = await (await postRoute.GET(request)).json();
+  assert.equal(third.nextCursor, null);
+  assert.deepEqual(
+    [...second.posts, ...third.posts].map((post: Post) => post.id),
+    Array.from({ length: 25 }, (_, i) => 25 - i).filter((id) => id !== 10),
+  );
+  assert.equal((await (await postRoute.GET(event("recipient"))).json()).posts[0].id, 100);
+});
+
+test("post GET enforces owner or member access on every page and keeps public loads private", async (t) => {
+  const { postRoute, load, event, sqlite } = fixture(t);
+  seedPosts(sqlite, 21);
+  const first = await (await postRoute.GET(event("recipient"))).json();
+  for (const locals of [{}, { user: { id: "recipient" } }, { session: {} }]) {
+    await assert.rejects(postRoute.GET({ ...event("recipient"), locals }), { status: 401 });
+  }
+  for (const request of [
+    event("newcomer"),
+    event("recipient", {}, "missing"),
+    event("bystander", {}, "other"),
+  ]) {
+    await assert.rejects(postRoute.GET(request), { status: 403 });
+  }
+  assert.equal("joined" in (await load({ ...event("recipient"), locals: {} })), false);
+  assert.equal("joined" in (await load(event("newcomer"))), false);
+  sqlite.exec("DELETE FROM swap_group_member WHERE group_id = 1 AND user_id = 'recipient'");
+  const removed = event("recipient");
+  removed.url.searchParams.set("cursor", first.nextCursor);
+  await assert.rejects(postRoute.GET(removed), { status: 403 });
+  sqlite.exec("DELETE FROM swap_group_member WHERE group_id = 1 AND user_id = 'owner'");
+  assert.equal((await (await postRoute.GET(event("owner"))).json()).posts.length, 20);
+});
+
+test("post GET preserves group isolation, archived reads, and deleted authors", async (t) => {
+  const { postRoute, event, sqlite } = fixture(t);
+  seedPosts(sqlite, 21);
+  sqlite.exec(`INSERT INTO swap_group_post (id, group_id, user_id, message)
+    VALUES (100, 2, 'owner', 'Private other-group post');
+    UPDATE swap_group SET owner_id = NULL WHERE id = 1;
+    DELETE FROM "user" WHERE id = 'recipient'`);
+  const first = await (await postRoute.GET(event("bystander"))).json();
+  assert.equal(first.posts.length, 20);
+  assert.ok(first.posts.every((post: Post) => post.name === null && post.id !== 100));
+  const request = event("bystander");
+  request.url.searchParams.set("cursor", first.nextCursor);
+  assert.deepEqual(
+    (await (await postRoute.GET(request)).json()).posts.map((post: Post) => post.id),
+    [1],
+  );
+  const other = event("owner", {}, "other");
+  other.url.searchParams.set("cursor", first.nextCursor);
+  await assert.rejects(postRoute.GET(other), { status: 400 });
+});
+
+test("post GET rejects malformed cursors before querying posts", async (t) => {
+  const { postRoute, event } = fixture(t);
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const valid = { groupId: 1, id: 1, createdAt: "2026-01-01T00:00:00.123456" };
+  for (const cursor of [
+    "",
+    "!",
+    "x".repeat(257),
+    Buffer.from("{").toString("base64url"),
+    encode(null),
+    encode([]),
+    encode({}),
+    encode({ ...valid, groupId: 2 }),
+    encode({ ...valid, id: "1" }),
+    encode({ ...valid, id: 0 }),
+    encode({ ...valid, id: -1 }),
+    encode({ ...valid, id: 1.5 }),
+    encode({ ...valid, id: 2147483648 }),
+    encode({ ...valid, extra: true }),
+    ...[
+      "not a date",
+      "0000-01-01T00:00:00.123456",
+      "2026-02-30T00:00:00.123456",
+      "2026-01-01T00:00:00.123Z",
+      "2026-01-01T25:00:00.123456",
+    ].map((createdAt) => encode({ ...valid, createdAt })),
+  ]) {
+    const request = event("recipient");
+    request.url.searchParams.set("cursor", cursor);
+    await assert.rejects(postRoute.GET(request), { status: 400 }, cursor);
+  }
+});
 
 test("group loader returns an empty wishlist when the member has no items", async (t) => {
   const { load, event } = fixture(t);
