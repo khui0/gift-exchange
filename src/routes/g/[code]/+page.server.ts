@@ -94,11 +94,12 @@ export async function load({ locals, params }) {
       message: swapGroupPost.message,
       createdAt: swapGroupPost.createdAt,
       updatedAt: swapGroupPost.updatedAt,
+      pinned: swapGroupPost.pinned,
     })
     .from(swapGroupPost)
     .leftJoin(user, eq(swapGroupPost.userId, user.id))
     .where(eq(swapGroupPost.groupId, group.id))
-    .orderBy(desc(swapGroupPost.createdAt));
+    .orderBy(desc(swapGroupPost.pinned), desc(swapGroupPost.createdAt));
 
   const self = (
     await db

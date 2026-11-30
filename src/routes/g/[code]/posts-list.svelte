@@ -7,6 +7,7 @@
   import { refreshAll } from "$app/navigation";
   import dayjs from "dayjs";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
+  import PinFilledIcon from "~icons/tabler/pin-filled";
 
   let {
     count,
@@ -20,6 +21,20 @@
   let deletePostConfirm = <Confirm>$state();
 
   let deletePostId: number | null = null;
+
+  async function pinPost(id: number, pinned: boolean) {
+    const response = await fetch(`/api/group/${joined.group.code}/post`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        id,
+        pinned,
+      }),
+    });
+
+    if (response.ok) {
+      refreshAll();
+    }
+  }
 
   async function deletePost() {
     const response = await fetch(`/api/group/${joined.group.code}/post`, {
@@ -42,7 +57,11 @@
       <div class="flex justify-between gap-2">
         <p class="inline-flex flex-wrap items-center gap-x-2">
           {#if post.name}
-            <span class="font-semibold wrap-anywhere">{post.name}</span>
+            <span class="inline-flex items-center gap-1 font-semibold wrap-anywhere">
+              {#if post.pinned}
+                <PinFilledIcon />
+              {/if}{post.name}</span
+            >
           {:else}
             <span class="wrap-anywhere text-base-content/50">Deleted user</span>
           {/if}
@@ -65,7 +84,13 @@
             <DotsVerticalIcon />
             {#snippet body()}
               {#if joined.isOwner}
-                <button>Pin</button>
+                <button
+                  onclick={() => {
+                    pinPost(post.id, !post.pinned);
+                  }}
+                >
+                  {post.pinned ? "Unpin" : "Pin"}
+                </button>
               {/if}
               {#if self}
                 <button

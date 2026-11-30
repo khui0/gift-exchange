@@ -1,0 +1,1 @@
+ALTER TABLE "swap_group_post" ADD COLUMN "pinned" boolean DEFAULT false;
