@@ -3,16 +3,14 @@
   import { resolve } from "$app/paths";
 </script>
 
-<section
-  class="relative flex min-h-80 flex-1 flex-col items-start justify-center gap-3 overflow-hidden rounded-box bg-base-200 p-5"
->
-  <span class="pointer-events-none absolute right-1 bottom-10 rotate-15 text-8xl select-none"
-    >🎄</span
-  >
-  <span class="pointer-events-none absolute right-25 bottom-5 -rotate-10 text-6xl select-none"
-    >🎁</span
-  >
-  <span class="pointer-events-none absolute top-5 left-5 rotate-15 text-6xl select-none">🎉</span>
+<section class="relative my-5 flex min-h-84 flex-1 flex-col items-start justify-center gap-3">
+  <span class="pointer-events-none absolute right-0 bottom-8 rotate-15 text-8xl select-none">
+    🎄
+  </span>
+  <span class="pointer-events-none absolute right-27 bottom-5 -rotate-10 text-5xl select-none">
+    🎁
+  </span>
+  <span class="pointer-events-none absolute top-7 left-3 rotate-15 text-5xl select-none">🎉</span>
   <h2 class="text-4xl font-normal">It's Gift Giving Season</h2>
   <p>Organize a Secret Santa with <span class="font-semibold">{APP_NAME}</span></p>
   <div class="flex items-center gap-2">
