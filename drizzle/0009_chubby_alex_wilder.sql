@@ -1,1 +1,0 @@
-ALTER TABLE "swap_group_post" RENAME COLUMN "edited" TO "edited_at";

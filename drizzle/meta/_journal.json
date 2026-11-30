@@ -5,78 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1795813681437,
-      "tag": "0000_bumpy_blockbuster",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1795935553068,
-      "tag": "0001_futuristic_sharon_carter",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1795942882539,
-      "tag": "0002_special_logan",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1795946346548,
-      "tag": "0003_retain-posts",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796000241448,
-      "tag": "0004_retain-ownerless-groups",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1796006679041,
-      "tag": "0005_shiny_morg",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1796007150943,
-      "tag": "0006_first_king_bedlam",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1796041289772,
-      "tag": "0007_brown_human_torch",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1796041825275,
-      "tag": "0008_luxuriant_wither",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1796041907238,
-      "tag": "0009_chubby_alex_wilder",
-      "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "7",
-      "when": 1796042715626,
-      "tag": "0010_post-edit-timestamp",
+      "when": 1796043993731,
+      "tag": "0000_init",
       "breakpoints": true
     }
   ]

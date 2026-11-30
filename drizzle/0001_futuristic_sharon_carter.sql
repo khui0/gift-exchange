@@ -1,1 +1,0 @@
-ALTER TABLE "swap_group_member" DROP COLUMN "hidden_message";

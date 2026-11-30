@@ -1,1 +1,0 @@
-ALTER TABLE "swap_group_post" ADD COLUMN "edited" boolean DEFAULT false;

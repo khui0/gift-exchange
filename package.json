@@ -56,10 +56,6 @@
     "@fontsource-variable/figtree": "^5.2.10",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.3.1",
-    "@tsparticles/confetti": "^3.9.1",
-    "@tsparticles/engine": "^3.9.1",
-    "@tsparticles/preset-snow": "^3.2.0",
-    "@tsparticles/shape-image": "^3.9.1",
     "better-auth": "^1.7.28",
     "dayjs": "^1.11.19",
     "nodemailer": "^10.6.1",
@@ -68,9 +64,6 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "zod": "^4.6.7"
-  },
-  "engines": {
-    "node": ">=22.17"
   },
   "imports": {
     "#lib/*": "./src/lib/*",
@@ -83,7 +76,6 @@
   },
   "allowScripts": {
     "esbuild": true,
-    "fsevents": true,
-    "@tsparticles/engine": true
+    "fsevents": true
   }
 }
