@@ -11,9 +11,9 @@
   import dayjs from "dayjs";
   import localizedFormat from "dayjs/plugin/localizedFormat";
   import relativeTime from "dayjs/plugin/relativeTime";
+  import GithubIcon from "~icons/simple-icons/github";
   import TablerPlus from "~icons/tabler/plus";
   import "../app.css";
-  import GithubIcon from "~icons/simple-icons/github";
 
   dayjs.extend(relativeTime);
   dayjs.extend(localizedFormat);
