@@ -45,7 +45,9 @@
 </script>
 
 <Modal title="Your wishlist" bind:this={modal}>
-  <p class="text-sm text-base-content/50">Items on your wishlist are visible to everyone in the group</p>
+  <p class="text-sm text-base-content/50">
+    Items on your wishlist are visible to everyone in the group
+  </p>
   <button class="btn mt-1 self-start btn-accent" onclick={createWishlistItemModal.show}>
     Add Item
   </button>
