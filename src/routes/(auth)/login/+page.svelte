@@ -14,10 +14,14 @@
   let errorMessage = $state("");
   let errorCode = $state("");
 
-  let sentVerify = $state(false);
+  let verificationState = $state(FormState.Idle);
+  let verificationMessage = $state("");
   let sentReset = $state(false);
 
   async function signIn() {
+    if (verificationState === FormState.Pending) return;
+    verificationState = FormState.Idle;
+    verificationMessage = "";
     const code = new URLSearchParams(window.location.search).get("code");
 
     const { error } = await authClient.signIn.email({
@@ -36,11 +40,27 @@
   }
 
   async function resendVerifyEmail() {
-    sentVerify = true;
-    await authClient.sendVerificationEmail({
-      email,
-      callbackURL: "/",
-    });
+    if (verificationState === FormState.Pending) return;
+    verificationState = FormState.Pending;
+    verificationMessage = "";
+    const code = new URLSearchParams(window.location.search).get("code");
+    try {
+      const { error } = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: code ? `/g/${code}` : "/",
+      });
+      if (error) {
+        verificationState = FormState.Error;
+        verificationMessage =
+          error.message || "Unable to send verification email. Please try again.";
+      } else {
+        verificationState = FormState.Success;
+        verificationMessage = "If your account needs verification, an email has been sent.";
+      }
+    } catch {
+      verificationState = FormState.Error;
+      verificationMessage = "Unable to send verification email. Please try again.";
+    }
   }
 
   async function requestPasswordReset() {
@@ -61,6 +81,7 @@
   placeholder="Email"
   class="input w-full"
   bind:value={email}
+  disabled={verificationState === FormState.Pending}
 />
 <input
   type="password"
@@ -75,14 +96,20 @@
   <input type="checkbox" bind:checked={rememberMe} class="checkbox checkbox-sm" />
   Remember me
 </label>
-<FormStatus state={formState}>
+<FormStatus
+  state={errorCode === "EMAIL_NOT_VERIFIED" && verificationState !== FormState.Idle
+    ? verificationState
+    : formState}
+>
   {#if errorCode === "EMAIL_NOT_VERIFIED"}
     Pending email verification.
-    {#if sentVerify}
-      An email has been sent.
-    {:else}
-      <button type="button" class="btn btn-xs" onclick={resendVerifyEmail}>Resend</button>
-    {/if}
+    {verificationMessage}
+    <button
+      type="button"
+      class="btn btn-xs"
+      disabled={verificationState === FormState.Pending}
+      onclick={resendVerifyEmail}>Resend</button
+    >
   {:else if errorCode === "INVALID_EMAIL_OR_PASSWORD"}
     {#if sentReset}
       If an account with this email exists, an email has been sent.
@@ -97,7 +124,13 @@
   {/if}
 </FormStatus>
 <div class="mt-4 flex flex-col gap-2 self-stretch text-center">
-  <button class="btn btn-accent" onclick={signIn}>Sign In</button>
+  <button
+    class="btn btn-accent"
+    disabled={verificationState === FormState.Pending}
+    onclick={signIn}
+  >
+    Sign In
+  </button>
   <button
     class="btn btn-ghost"
     onclick={() => {

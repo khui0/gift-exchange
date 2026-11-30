@@ -1,15 +1,13 @@
 import { db } from "#lib/server/db/index.js";
+import { APP_URL } from "$app/env/private";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import {
-  sendChangeEmail,
-  sendDeleteAccount,
-  sendResetPassword,
-  sendVerifyEmail,
-} from "./server/email";
+import { sendChangeEmail, sendDeleteAccount, sendResetPassword } from "./server/email";
 import { createAuthMiddleware } from "better-auth/api";
+import { sendVerificationEmailWithCooldown } from "./server/verification";
 
 export const auth = betterAuth({
+  baseURL: APP_URL,
   database: drizzleAdapter(db, {
     provider: "pg",
   }),
@@ -30,13 +28,21 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    onExistingUserSignUp: async ({ user }, request): Promise<void> => {
+      if (user.emailVerified) return;
+
+      const body = request ? await request.json() : undefined;
+      await auth.api.sendVerificationEmail({
+        body: { email: user.email, callbackURL: body?.callbackURL ?? "/" },
+      });
+    },
     sendResetPassword: async ({ user, url }) => {
       await sendResetPassword(user.email, user.name, url);
     },
   },
   emailVerification: {
     sendVerificationEmail: async ({ user, url }) => {
-      await sendVerifyEmail(user.email, user.name, url);
+      await sendVerificationEmailWithCooldown(user, url);
     },
     sendOnSignUp: true,
     autoSignInAfterVerification: true,

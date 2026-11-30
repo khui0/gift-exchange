@@ -13,9 +13,14 @@
 
   let formState = $state(FormState.Idle);
   let statusMessage = $state("");
+  let verificationEmail = $state("");
+  let verificationCallbackURL = $state("/");
 
   async function register() {
+    if (formState === FormState.Pending) return;
     const code = new URLSearchParams(window.location.search).get("code");
+    const signupEmail = email;
+    const callbackURL = code ? `/g/${code}` : "/";
 
     await authClient.signUp.email(
       {
@@ -23,16 +28,19 @@
         password,
         name,
         image,
-        callbackURL: code ? `/g/${code}` : "/",
+        callbackURL,
       },
       {
         onRequest: () => {
           formState = FormState.Pending;
           statusMessage = "";
+          verificationEmail = "";
         },
         onSuccess: () => {
           formState = FormState.Success;
-          statusMessage = "Check your inbox to verify your email";
+          statusMessage = "Check your inbox to verify your email.";
+          verificationEmail = signupEmail;
+          verificationCallbackURL = callbackURL;
         },
         onError: (ctx) => {
           formState = FormState.Error;
@@ -40,6 +48,28 @@
         },
       },
     );
+  }
+
+  async function resendVerifyEmail() {
+    if (formState === FormState.Pending) return;
+    formState = FormState.Pending;
+    statusMessage = "";
+    try {
+      const { error } = await authClient.sendVerificationEmail({
+        email: verificationEmail,
+        callbackURL: verificationCallbackURL,
+      });
+      if (error) {
+        formState = FormState.Error;
+        statusMessage = error.message || "Unable to send verification email. Please try again.";
+      } else {
+        formState = FormState.Success;
+        statusMessage = "If your account needs verification, an email has been sent.";
+      }
+    } catch {
+      formState = FormState.Error;
+      statusMessage = "Unable to send verification email. Please try again.";
+    }
   }
 </script>
 
@@ -77,6 +107,16 @@
 </FormField>
 <FormStatus state={formState}>
   {statusMessage}
+  {#if verificationEmail && verificationEmail === email}
+    <button
+      type="button"
+      class="btn btn-xs"
+      disabled={formState === FormState.Pending}
+      onclick={resendVerifyEmail}
+    >
+      Resend
+    </button>
+  {/if}
 </FormStatus>
 <div class="mt-4 flex flex-col gap-1 self-stretch text-center">
   <button class="btn btn-accent" disabled={formState === FormState.Pending} onclick={register}>
