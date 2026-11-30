@@ -64,12 +64,17 @@
           <ContextMenu square type="ghost" size="sm" align="end">
             <DotsVerticalIcon />
             {#snippet body()}
+              {#if joined.isOwner}
+                <button>Pin</button>
+              {/if}
               {#if self}
                 <button
                   onclick={() => {
                     editPostModal.show(post.id, post.message);
-                  }}>Edit</button
+                  }}
                 >
+                  Edit
+                </button>
               {/if}
               <button
                 onclick={() => {

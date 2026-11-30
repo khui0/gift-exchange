@@ -72,6 +72,7 @@ function fixture(t: TestContext) {
       group_id INTEGER NOT NULL,
       user_id TEXT NOT NULL,
       message TEXT NOT NULL,
+      pinned INTEGER DEFAULT 0,
       ${foreignKeys(schema.swapGroupPost).join(",\n")}
     );
     CREATE TABLE swap_group_wishlist_item (
@@ -402,6 +403,89 @@ test("members can create, edit, and delete only their own posts in the requested
   );
 });
 
+test("owners can pin and unpin any post without changing its message", async (t) => {
+  const { postRoute, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Member post" }));
+  await postRoute.POST(event("owner", { message: "Owner post" }));
+
+  for (const id of [1, 2]) {
+    const original = sqlite.prepare("SELECT message FROM swap_group_post WHERE id = ?").get(id);
+    for (const pinned of [true, false]) {
+      assert.equal((await postRoute.PATCH(event("owner", { id, pinned }))).status, 200);
+      const post = sqlite
+        .prepare("SELECT message, pinned FROM swap_group_post WHERE id = ?")
+        .get(id);
+      assert.equal(post?.message, original?.message);
+      assert.equal(post?.pinned, Number(pinned));
+    }
+  }
+});
+
+test("message edits preserve pins and cannot change another author's message", async (t) => {
+  const { postRoute, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Member post" }));
+  sqlite.exec("UPDATE swap_group_post SET pinned = 1 WHERE id = 1");
+
+  assert.equal(
+    (await postRoute.PATCH(event("recipient", { id: 1, message: "  Updated post  " }))).status,
+    200,
+  );
+  for (const body of [
+    { id: 1, message: "Owner edit" },
+    { id: 1, message: "Owner edit", pinned: false },
+  ]) {
+    await assert.rejects(postRoute.PATCH(event("owner", body)), { status: 404 });
+  }
+  const post = sqlite.prepare("SELECT message, pinned FROM swap_group_post WHERE id = 1").get();
+  assert.equal(post?.message, "Updated post");
+  assert.equal(post?.pinned, 1);
+
+  await postRoute.POST(event("owner", { message: "Owner post" }));
+  assert.equal(
+    (await postRoute.PATCH(event("owner", { id: 2, message: "Owner edit", pinned: true }))).status,
+    200,
+  );
+  const ownPost = sqlite.prepare("SELECT message, pinned FROM swap_group_post WHERE id = 2").get();
+  assert.equal(ownPost?.message, "Owner edit");
+  assert.equal(ownPost?.pinned, 1);
+});
+
+test("non-owners cannot pin or unpin posts, including during message edits", async (t) => {
+  const { postRoute, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Member post" }));
+
+  for (const pinned of [true, false]) {
+    sqlite.prepare("UPDATE swap_group_post SET pinned = ? WHERE id = 1").run(Number(!pinned));
+    for (const actor of ["recipient", "bystander"]) {
+      for (const body of [
+        { id: 1, pinned },
+        { id: 1, pinned, message: "Unauthorized edit" },
+      ]) {
+        await assert.rejects(postRoute.PATCH(event(actor, body)), { status: 403 });
+      }
+    }
+    const post = sqlite.prepare("SELECT message, pinned FROM swap_group_post WHERE id = 1").get();
+    assert.equal(post?.message, "Member post");
+    assert.equal(post?.pinned, Number(!pinned));
+  }
+});
+
+test("pin updates require membership, a writable group, and a post in that group", async (t) => {
+  const { postRoute, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Member post" }));
+  sqlite.exec(`INSERT INTO swap_group_member (group_id, user_id, message) VALUES (2, 'owner', '')`);
+  await assert.rejects(postRoute.PATCH(event("owner", { id: 1, pinned: true }, "other")), {
+    status: 404,
+  });
+  await assert.rejects(postRoute.PATCH(event("owner", { id: 999, pinned: true })), { status: 404 });
+  await assert.rejects(postRoute.PATCH(event("newcomer", { id: 1, pinned: true })), {
+    status: 403,
+  });
+  sqlite.exec("UPDATE swap_group SET owner_id = NULL WHERE id = 1");
+  await assert.rejects(postRoute.PATCH(event("owner", { id: 1, pinned: true })), { status: 403 });
+  assert.equal(sqlite.prepare("SELECT pinned FROM swap_group_post WHERE id = 1").get()?.pinned, 0);
+});
+
 test("leaving or being removed preserves posts but blocks all post mutations until rejoining", async (t) => {
   for (const actor of ["recipient", "owner"]) {
     await t.test(actor === "recipient" ? "leaving" : "being removed", async (t) => {
@@ -504,11 +588,23 @@ test("post endpoints reject unauthenticated requests and invalid bodies", async 
     }
   }
   for (const method of ["POST", "PATCH"] as const) {
-    for (const message of ["", "   ", "x".repeat(251), null, 123]) {
+    for (const message of ["", "   ", "x".repeat(501), null, 123]) {
       await assert.rejects(postRoute[method](event("recipient", { id: 1, message })), {
         status: 400,
       });
     }
+  }
+  for (const body of [
+    { id: 1 },
+    { id: 1, unrelated: true },
+    { id: 1, pinned: null },
+    { id: 1, pinned: "false" },
+    { id: 1, pinned: 0 },
+    { id: 1, message: "Valid message", pinned: null },
+    { id: 1, message: null, pinned: true },
+    { id: 1, message: "   ", pinned: true },
+  ]) {
+    await assert.rejects(postRoute.PATCH(event("owner", body)), { status: 400 });
   }
   for (const method of ["PATCH", "DELETE"] as const) {
     for (const id of [0, -1, 1.5, "1", 2147483648]) {

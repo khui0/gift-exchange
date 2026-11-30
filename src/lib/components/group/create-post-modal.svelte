@@ -24,7 +24,7 @@
   async function submit(e: Event) {
     e.preventDefault();
 
-    if (postValue.length > 250) {
+    if (postValue.length > 500) {
       formState = FormState.Error;
       statusMessage = "Post is too long";
       return;
@@ -55,7 +55,7 @@
   <FormField
     description="Share something with everyone in the group"
     length={postValue.length}
-    maxLength={250}
+    maxLength={500}
   >
     <textarea
       class="textarea w-full"

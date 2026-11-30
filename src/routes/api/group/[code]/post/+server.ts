@@ -4,11 +4,16 @@ import { error } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
 import * as z from "zod";
 
-const message = z.string().trim().min(1).max(250);
 const postId = z.int32().positive();
+const message = z.string().trim().min(1).max(500);
+const pinned = z.boolean();
 
 const createPostSchema = z.object({ message });
-const updatePostSchema = z.object({ id: postId, message });
+const updatePostSchema = z
+  .object({ id: postId, message: message.optional(), pinned: pinned.optional() })
+  .refine((data) => data.message !== undefined || data.pinned !== undefined, {
+    message: "Message or pinned is required",
+  });
 const deletePostSchema = z.object({ id: postId });
 
 // Create post
@@ -87,7 +92,7 @@ export async function PATCH({ request, locals, params }) {
     error(400, result.error.issues[0].message);
   }
 
-  const { id, message } = result.data;
+  const { id, message, pinned } = result.data;
 
   const code = params.code;
 
@@ -107,14 +112,21 @@ export async function PATCH({ request, locals, params }) {
     return error(403, "This group is read only");
   }
 
+  if (pinned !== undefined && group.ownerId !== locals.user.id) {
+    return error(403, "You do not have permissions to pin posts");
+  }
+
   const [updatedPost] = await db
     .update(swapGroupPost)
-    .set({ message })
+    .set({
+      message,
+      pinned,
+    })
     .where(
       and(
         eq(swapGroupPost.id, id),
         eq(swapGroupPost.groupId, group.groupId),
-        eq(swapGroupPost.userId, locals.user.id),
+        message !== undefined ? eq(swapGroupPost.userId, locals.user.id) : undefined,
       ),
     )
     .returning({ id: swapGroupPost.id });

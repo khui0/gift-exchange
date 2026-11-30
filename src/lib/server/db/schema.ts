@@ -166,6 +166,7 @@ export const swapGroupPost = pgTable("swap_group_post", {
     .references(() => swapGroup.id, { onDelete: "cascade" }), // Delete post on group deletion
   userId: text("user_id").notNull(),
   message: text("message").notNull(),
+  pinned: boolean().default(false),
 });
 
 export const swapGroupWishlistItem = pgTable(
