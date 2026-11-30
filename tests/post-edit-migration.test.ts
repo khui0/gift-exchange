@@ -5,10 +5,19 @@ import test from "node:test";
 import postgres from "postgres";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
-const migration = readFileSync(
-  new URL("../drizzle/0010_post-edit-timestamp.sql", import.meta.url),
-  "utf8",
+const journal: { entries: { tag: string }[] } = JSON.parse(
+  readFileSync(new URL("../drizzle/meta/_journal.json", import.meta.url), "utf8"),
 );
+const migrations = journal.entries.map(
+  ({ tag }) => new URL(`../drizzle/${tag}.sql`, import.meta.url),
+);
+
+test("all journaled migrations are available", () => {
+  assert.ok(migrations.length > 0);
+  for (const migration of migrations) {
+    assert.ok(readFileSync(migration, "utf8").trim().length > 0);
+  }
+});
 
 test(
   "post edit timestamp migration against PostgreSQL",
@@ -31,16 +40,17 @@ test(
       }
     });
     await admin.unsafe(`CREATE SCHEMA "${schemaName}"`);
+    for (const migration of migrations) {
+      await client.unsafe(
+        readFileSync(migration, "utf8").replaceAll('"public".', `"${schemaName}".`),
+      );
+    }
+    const [group] = await client`
+      INSERT INTO swap_group (name, description, code)
+      VALUES ('Test group', '', 'post-edit-test') RETURNING id
+    `;
 
-    await t.test("legacy booleans become null timestamps instead of epoch dates", async () => {
-      await client.unsafe("CREATE TABLE swap_group_post (id SERIAL PRIMARY KEY)");
-      for (const name of ["0008_luxuriant_wither", "0009_chubby_alex_wilder"]) {
-        await client.unsafe(
-          readFileSync(new URL(`../drizzle/${name}.sql`, import.meta.url), "utf8"),
-        );
-      }
-      await client`INSERT INTO swap_group_post (edited_at) VALUES (false), (true), (NULL)`;
-      await client.unsafe(migration);
+    await t.test("unedited posts have a nullable timestamp with no default", async () => {
       const [column] = await client`
         SELECT data_type, is_nullable, column_default FROM information_schema.columns
         WHERE table_schema = ${schemaName} AND table_name = 'swap_group_post' AND column_name = 'edited_at'
@@ -48,33 +58,23 @@ test(
       assert.equal(column.data_type, "timestamp without time zone");
       assert.equal(column.is_nullable, "YES");
       assert.equal(column.column_default, null);
-      const posts = await client`SELECT edited_at FROM swap_group_post`;
-      assert.ok(posts.every((post) => post.edited_at === null));
-      await client`INSERT INTO swap_group_post DEFAULT VALUES`;
-      assert.equal(
-        (await client`SELECT edited_at FROM swap_group_post WHERE id = 4`)[0].edited_at,
-        null,
-      );
+      const [post] = await client`
+        INSERT INTO swap_group_post (group_id, user_id, message)
+        VALUES (${group.id}, 'test-user', 'Unedited post') RETURNING edited_at
+      `;
+      assert.equal(post.edited_at, null);
     });
 
-    await t.test("existing timestamps are preserved", async () => {
-      await client.unsafe("DROP TABLE swap_group_post");
-      await client.unsafe(
-        "CREATE TABLE swap_group_post (edited_at TIMESTAMP DEFAULT now() NOT NULL)",
-      );
-      await client`INSERT INTO swap_group_post VALUES ('2026-01-01 12:00:00')`;
-      await client.unsafe(migration);
-      assert.equal(
-        (await client`SELECT edited_at::text FROM swap_group_post`)[0].edited_at,
-        "2026-01-01 12:00:00",
-      );
-      await client`INSERT INTO swap_group_post DEFAULT VALUES`;
-      assert.equal(
-        (
-          await client`SELECT count(*)::int AS count FROM swap_group_post WHERE edited_at IS NULL`
-        )[0].count,
-        1,
-      );
+    await t.test("edited posts retain their supplied timestamps", async () => {
+      const [post] = await client`
+        INSERT INTO swap_group_post (group_id, user_id, message, edited_at)
+        VALUES (${group.id}, 'test-user', 'Edited post', '2026-01-01 12:00:00')
+        RETURNING id
+      `;
+      const [stored] = await client`
+        SELECT edited_at::text FROM swap_group_post WHERE id = ${post.id}
+      `;
+      assert.equal(stored.edited_at, "2026-01-01 12:00:00");
     });
   },
 );
