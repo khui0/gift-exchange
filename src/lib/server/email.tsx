@@ -31,7 +31,7 @@ export async function sendVerifyEmail(to: string, name: string, url: string) {
 
   const html = await render(<VerifyEmail name={name} url={url} />);
 
-  transporter.sendMail({
+  await transporter.sendMail({
     from: env.SMTP_FROM,
     to,
     subject: "Verify your email address",
@@ -47,7 +47,7 @@ export async function sendResetPassword(to: string, name: string, url: string) {
 
   const html = await render(<ResetPassword name={name} url={url} />);
 
-  transporter.sendMail({
+  await transporter.sendMail({
     from: env.SMTP_FROM,
     to,
     subject: "Reset your password",
@@ -63,7 +63,7 @@ export async function sendChangeEmail(to: string, name: string, newEmail: string
 
   const html = await render(<ChangeEmail name={name} newEmail={newEmail} url={url} />);
 
-  transporter.sendMail({
+  await transporter.sendMail({
     from: env.SMTP_FROM,
     to,
     subject: "Approve email address change",
@@ -79,7 +79,7 @@ export async function sendDeleteAccount(to: string, name: string, url: string) {
 
   const html = await render(<DeleteAccount name={name} url={url} />);
 
-  transporter.sendMail({
+  await transporter.sendMail({
     from: env.SMTP_FROM,
     to,
     subject: "Confirm account deletion",
