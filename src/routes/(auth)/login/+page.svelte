@@ -108,7 +108,7 @@
       type="button"
       class="btn btn-xs"
       disabled={verificationState === FormState.Pending}
-      onclick={resendVerifyEmail}>Resend</button
+      onclick={resendVerifyEmail}>Resend email</button
     >
   {:else if errorCode === "INVALID_EMAIL_OR_PASSWORD"}
     {#if sentReset}
@@ -116,7 +116,7 @@
     {:else}
       {errorMessage}
       <button type="button" class="btn btn-xs" onclick={requestPasswordReset}>
-        Reset Password
+        Reset password
       </button>
     {/if}
   {:else}

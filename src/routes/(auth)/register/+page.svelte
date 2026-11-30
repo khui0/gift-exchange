@@ -114,7 +114,7 @@
       disabled={formState === FormState.Pending}
       onclick={resendVerifyEmail}
     >
-      Resend
+      Resend email
     </button>
   {/if}
 </FormStatus>
@@ -123,7 +123,7 @@
     {#if formState === FormState.Pending}
       <span class="loading loading-sm loading-spinner"></span>
     {:else}
-      Submit
+      Create account
     {/if}
   </button>
   <button
