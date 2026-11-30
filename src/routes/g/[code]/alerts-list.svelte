@@ -1,6 +1,7 @@
 <script lang="ts">
   import Alert from "#lib/components/ui/alert.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
+  import { EMAIL_SENDER } from "#lib/meta.ts";
   import type { JoinedGroup } from "#lib/types.ts";
 
   let {
@@ -13,16 +14,19 @@
 </script>
 
 <div class="mt-3 flex flex-col gap-2">
+  {#if joined.group.owner === null}
+    <Alert type="warning">
+      <p>This group does not have an owner. The previous owner may have deleted their account</p>
+    </Alert>
+  {/if}
   {#if !joined.group.closed}
-    {#if !joined.isOwner}
-      <Alert type="info">
-        <p>Matches haven't been picked yet! We'll send you an email when you receive your match</p>
-      </Alert>
-    {:else}
-      <Alert type="info">
-        <p>Group is currently joinable. Generating matches will close the group</p>
-      </Alert>
-    {/if}
+    <Alert type="info">
+      <p>Matches haven't been picked yet! We'll send you an email when you receive your match</p>
+      <p class="mt-1 text-sm text-base-content/50">
+        Add <span class="font-semibold">{EMAIL_SENDER}</span> to your known senders so it doesn't get
+        marked as spam
+      </p>
+    </Alert>
   {:else}
     <Alert type="info">
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -35,7 +39,7 @@
   {/if}
   {#if !joined.self.message}
     <Alert type="info">
-      <p>Consider leaving a private message for your gifter!</p>
+      <p>You haven't set a message for your gifter yet</p>
     </Alert>
   {/if}
 </div>
