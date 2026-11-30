@@ -42,8 +42,8 @@
   name: "kh-dark";
   color-scheme: "dark";
   --color-base-100: oklch(14% 0 0);
-  --color-base-200: oklch(24% 0 0);
-  --color-base-300: oklch(38% 0 0);
+  --color-base-200: oklch(22% 0 0);
+  --color-base-300: oklch(30% 0 0);
   --color-base-content: oklch(100% 0 0);
   --color-primary: oklch(100% 0 0);
   --color-primary-content: oklch(0% 0 0);
