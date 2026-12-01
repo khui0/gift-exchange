@@ -4,6 +4,7 @@
   import { FormState } from "#lib/types.ts";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import GoogleIcon from "~icons/thesvg-color/google";
 
   let email: string = $state("");
   let password: string = $state("");
@@ -37,6 +38,32 @@
         formState = FormState.Error;
         errorMessage = error.message || "Unable to sign in. Please try again.";
         errorCode = error.code || "";
+      } else {
+        formState = FormState.Idle;
+      }
+    } catch {
+      formState = FormState.Error;
+      errorMessage = "Unable to sign in. Please try again.";
+    }
+  }
+
+  async function signInWithGoogle() {
+    if (formState === FormState.Pending || verificationState === FormState.Pending) return;
+    formState = FormState.Pending;
+    errorMessage = "";
+    errorCode = "";
+    sentReset = false;
+    verificationState = FormState.Idle;
+    verificationMessage = "";
+    const code = page.url.searchParams.get("code");
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: code ? `/g/${encodeURIComponent(code)}` : "/",
+      });
+      if (error) {
+        formState = FormState.Error;
+        errorMessage = error.message || "Unable to sign in. Please try again.";
       } else {
         formState = FormState.Idle;
       }
@@ -105,16 +132,12 @@
   <button
     type="button"
     class="btn w-full"
-    onclick={async (e) => {
-      e.preventDefault();
-      const code = page.url.searchParams.get("code");
-
-      await authClient.signIn.social({
-        provider: "google",
-        callbackURL: code ? `/g/${encodeURIComponent(code)}` : "/",
-      });
-    }}>Sign in with Google</button
+    disabled={formState === FormState.Pending || verificationState === FormState.Pending}
+    onclick={signInWithGoogle}
   >
+    <GoogleIcon />
+    Sign in with Google
+  </button>
   <p class="my-3 self-center text-center text-sm text-base-content/50">or</p>
   <input
     type="email"
