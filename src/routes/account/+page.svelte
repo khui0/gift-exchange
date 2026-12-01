@@ -11,9 +11,9 @@
 <h2 class="mt-5">Account Details</h2>
 <ChangeUsername />
 <ChangeEmail />
-<h2 class="mt-5">Security</h2>
+<h2 class="mt-10">Security</h2>
 <ChangePassword />
-<h2 class="mt-5">Danger Zone</h2>
+<h2 class="mt-10">Danger Zone</h2>
 <div class="mt-3 flex flex-wrap items-center gap-2">
   <button class="btn btn-error" onclick={confirm.prompt}>Delete Account</button>
 </div>
