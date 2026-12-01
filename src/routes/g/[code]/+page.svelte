@@ -4,6 +4,7 @@
   import Alert from "#lib/components/ui/alert.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { APP_NAME } from "#lib/meta.js";
+  import { fade } from "svelte/transition";
   import type { PageProps } from "./$types";
   import Anonymous from "./anonymous.svelte";
   import ControlsBar from "./controls-bar.svelte";
@@ -17,6 +18,8 @@
   let resultsModal = <Modal>$state();
   let postsModal = <Modal>$state();
   let viewWishlistModal = <ViewWishlistModal>$state();
+
+  let recipientNameVisible: boolean = $state(false);
 </script>
 
 <svelte:head>
@@ -62,9 +65,22 @@
 {/if}
 
 {#if data.joined}
-  <Modal bind:this={resultsModal} title="You'll be gifting to...">
+  <Modal
+    bind:this={resultsModal}
+    title="You'll be gifting to..."
+    onshow={() => {
+      recipientNameVisible = true;
+    }}
+    onclose={() => {
+      recipientNameVisible = false;
+    }}
+  >
     {#if data.joined.match !== null}
-      <p class="my-2 text-4xl font-semibold">{data.joined.match.name}</p>
+      {#if recipientNameVisible}
+        <p in:fade={{ duration: 500, delay: 500 }} class="my-2 text-4xl font-semibold">
+          {data.joined.match.name}
+        </p>
+      {/if}
       {#if data.joined.match.message}
         <p class="text-sm text-base-content/50">Message to you:</p>
         <p>
