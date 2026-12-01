@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import CreatePostModal from "#lib/components/group/create-post-modal.svelte";
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
@@ -19,6 +20,8 @@
   import { page } from "$app/state";
   import BookmarkHeartIcon from "~icons/tabler/bookmark-heart";
 
+  const demo = getDemo();
+
   let { joined }: { joined: JoinedGroup } = $props();
 
   let inviteModal = <Modal>$state();
@@ -30,13 +33,13 @@
   let generateMatchesConfirm = <Confirm>$state();
   let resetMatchesConfirm = <Confirm>$state();
 
-  const shareUrl = $derived(page.url.origin + "/g/" + joined.group.code);
+  const shareUrl = $derived(page.url.origin + (demo ? "/demo/g/" : "/g/") + joined.group.code);
 
   let formState = $state(FormState.Idle);
   let statusMessage = $state("");
 
   async function runAction(action: () => Promise<GroupActionResult | void>) {
-    if (formState === FormState.Pending) return;
+    if (demo || formState === FormState.Pending) return;
     formState = FormState.Pending;
     statusMessage = "";
     try {
@@ -94,7 +97,7 @@
             >
             <button
               onclick={() => runAction(() => retryNotifications(joined.group.code))}
-              disabled={formState === FormState.Pending}>Retry Notifications</button
+              disabled={!!demo || formState === FormState.Pending}>Retry Notifications</button
             >
           {/if}
           <button

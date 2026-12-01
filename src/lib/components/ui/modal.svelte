@@ -8,12 +8,14 @@
     onclose,
     children,
     buttons,
+    demoRestricted = false,
   }: {
     title?: string;
     onshow?: () => void;
     onclose?: () => void;
     children: Snippet;
     buttons?: Snippet;
+    demoRestricted?: boolean;
   } = $props();
 
   let modal: HTMLDialogElement | undefined;
@@ -36,7 +38,7 @@
   };
 </script>
 
-<dialog class="modal open:bg-base-100/50" {@attach attachModal} {onclose}>
+<dialog class="modal open:bg-base-100/50" aria-label={title} {@attach attachModal} {onclose}>
   <div class="modal-box max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] border p-0">
     <div class="relative flex flex-col gap-2 p-4">
       <div
@@ -50,6 +52,9 @@
         </form>
       </div>
       {@render children()}
+      {#if demoRestricted}
+        <p class="text-sm text-base-content/50">Demo is read only</p>
+      {/if}
       {#if buttons}
         <form method="dialog" class="mt-3 flex gap-2 *:flex-1">
           {@render buttons()}

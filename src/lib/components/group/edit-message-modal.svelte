@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormField from "#lib/components/form/form-field.svelte";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { refreshAll } from "$app/navigation";
   import { FormState } from "#lib/types.ts";
+
+  const demo = getDemo();
 
   let { code }: { code: string } = $props();
 
@@ -22,6 +25,7 @@
 
   async function submit(e: Event) {
     e.preventDefault();
+    if (demo) return;
 
     if (messageValue.length > 250) {
       formState = FormState.Error;
@@ -49,7 +53,7 @@
   }
 </script>
 
-<Modal title="Edit message" bind:this={modal}>
+<Modal title="Edit message" bind:this={modal} demoRestricted={!!demo}>
   <FormField
     length={messageValue.length}
     maxLength={250}
@@ -62,6 +66,6 @@
     {statusMessage}
   </FormStatus>
   {#snippet buttons()}
-    <button class="btn" onclick={submit}>Save</button>
+    <button class="btn" onclick={submit} disabled={!!demo}>Save</button>
   {/snippet}
 </Modal>

@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormField from "#lib/components/form/form-field.svelte";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState } from "#lib/types.ts";
   import { refreshAll } from "$app/navigation";
+
+  const demo = getDemo();
 
   let { code }: { code: string } = $props();
 
@@ -32,6 +35,7 @@
 
   async function submit(e: Event) {
     e.preventDefault();
+    if (demo) return;
 
     if (!idValue) return;
 
@@ -73,7 +77,7 @@
   }
 </script>
 
-<Modal title="Edit item" bind:this={modal}>
+<Modal title="Edit item" bind:this={modal} demoRestricted={!!demo}>
   <FormField
     title="Name*"
     description="What are you wishing for?"
@@ -104,6 +108,6 @@
     {statusMessage}
   </FormStatus>
   {#snippet buttons()}
-    <button class="btn btn-accent" onclick={submit}>Save</button>
+    <button class="btn btn-accent" onclick={submit} disabled={!!demo}>Save</button>
   {/snippet}
 </Modal>

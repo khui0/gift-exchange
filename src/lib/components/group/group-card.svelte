@@ -7,14 +7,18 @@
 
   let {
     group,
+    demo = false,
   }: {
     group: Group;
+    demo?: boolean;
   } = $props();
 </script>
 
 <a
   class="flex flex-col justify-between rounded-box bg-base-200 p-2"
-  href={resolve("/g/[code]", { code: group.code })}
+  href={demo
+    ? resolve("/demo/g/[code]", { code: group.code })
+    : resolve("/g/[code]", { code: group.code })}
 >
   <GroupBanner
     name={group.name}
