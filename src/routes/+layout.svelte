@@ -22,7 +22,9 @@
   let { children } = $props();
 
   const session = authClient.useSession();
+
   const demo = $derived(page.route.id?.startsWith("/demo") ?? false);
+  const demoName = $derived(page.data.demoViewer?.name ?? "Demo");
 </script>
 
 <svelte:head>
@@ -48,11 +50,11 @@
         </a>
         <a class="btn" href={resolve("/(auth)/register")}>Create Group</a>
         <Dropdown align="end" type="ghost">
-          Demo
+          {demoName}
           {#snippet body()}
             <div class="flex w-full flex-col gap-2">
               <div>
-                <p class="text-xl font-semibold">Demo</p>
+                <p class="text-xl font-semibold">{demoName}</p>
                 <p class="text-base-content/50">me@kennyhui.dev</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">

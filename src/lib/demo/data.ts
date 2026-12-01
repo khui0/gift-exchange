@@ -1,8 +1,5 @@
 import { buildDemoData, type DemoContent } from "./build.ts";
 
-// Reference people by their keys below; display names only need editing once.
-// Setting a recipient marks a group as matched. IDs and page flags are generated.
-// Offsets are before the current visit, e.g. { days: 2, hours: 3, minutes: 15 }.
 const content = {
   updatedAgo: { days: 1 },
   people: {
@@ -12,7 +9,7 @@ const content = {
     winter: "Winter",
     ningning: "Ningning",
   },
-  viewer: "demo",
+  viewer: "ningning",
   groups: [
     {
       code: "01",

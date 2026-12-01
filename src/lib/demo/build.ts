@@ -135,5 +135,10 @@ export function buildDemoData(content: DemoContent, now = new Date()) {
     archived,
   })) satisfies Group[];
 
-  return { demoGroups, groups, wishlists: Object.fromEntries(wishlists) };
+  return {
+    demoViewer: people.get(content.viewer),
+    demoGroups,
+    groups,
+    wishlists: Object.fromEntries(wishlists),
+  };
 }
