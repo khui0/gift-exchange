@@ -2,6 +2,7 @@ import { db } from "#lib/server/db/index.js";
 import { swapGroup, swapGroupMember, user } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
+import { groupDetailsSchema, readBody } from "#lib/server/group-validation.js";
 
 // Create new group
 export async function POST({ request, locals }) {
@@ -9,23 +10,7 @@ export async function POST({ request, locals }) {
     return error(401, "Unauthorized");
   }
 
-  const body = await request.json();
-
-  if (!body.name || !body.description) {
-    return error(400, "Missing parameters");
-  }
-
-  if (body.name.length > 100) {
-    return error(400, "Group name cannot exceed 100 characters");
-  }
-
-  if (body.description.length > 250) {
-    return error(400, "Group description cannot exceed 250 characters");
-  }
-
-  if (body.pattern < 1 || body.pattern > 6) {
-    return error(400, "Banner index is out of range");
-  }
+  const body = await readBody(request, groupDetailsSchema);
 
   const code = generateCode(7);
   const userId = locals.user.id;

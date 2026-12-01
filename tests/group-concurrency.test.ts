@@ -10,6 +10,7 @@ import postgres from "postgres";
 import ts from "typescript";
 import * as z from "zod";
 import * as schema from "../src/lib/server/db/schema.ts";
+import * as groupValidation from "../src/lib/server/group-validation.ts";
 import { swap } from "../src/routes/api/group/[code]/match/swap.ts";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -108,6 +109,8 @@ test(
             return operators;
           case "zod":
             return z;
+          case "#lib/server/group-validation.js":
+            return groupValidation;
           case "$app/env/private":
             return { APP_URL: "http://localhost" };
           case "#lib/server/email.svelte.js":
