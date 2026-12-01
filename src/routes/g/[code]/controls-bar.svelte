@@ -117,7 +117,11 @@
     {/if}
   </div>
 </div>
-<FormStatus state={formState}>{statusMessage}</FormStatus>
+{#if formState !== FormState.Idle}
+  <div class="mt-2">
+    <FormStatus state={formState}>{statusMessage}</FormStatus>
+  </div>
+{/if}
 
 <Modal bind:this={inviteModal} title="Invite others">
   <label class="input w-full input-xl">
