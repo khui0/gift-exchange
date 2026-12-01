@@ -46,6 +46,7 @@ function fixture(page: "register" | "login") {
     module,
     exports: module.exports,
     $state: (value: unknown) => value,
+    $props: () => ({ data: { googleSignInEnabled: false } }),
     window: { location: { search: "?code=invitation" } },
     URLSearchParams,
     require: (name: string) => {

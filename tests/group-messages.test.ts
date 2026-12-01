@@ -30,6 +30,8 @@ type Load = (event: Event) => Promise<{
     members: Member[];
     match: MessageMember | null;
     posts: Post[];
+    isOwner: boolean;
+    restrictions: Set<string> | null;
   };
 }>;
 
@@ -208,6 +210,67 @@ function assertPrivateMemberList(members: Member[]) {
     assert.deepEqual(Object.keys(member).sort(), ["id", "name"]);
   }
 }
+
+test("visitors and nonmembers receive only public invitation details", async (t) => {
+  const { load, event } = fixture(t);
+
+  for (const locals of [{}, { user: { id: "owner" } }, event("newcomer").locals]) {
+    const data = await load({ ...event("owner"), locals });
+
+    assert.deepEqual(
+      { ...data },
+      {
+        name: "Current group",
+        description: "",
+        code: "current",
+        closed: false,
+        pattern: 1,
+        archived: false,
+      },
+    );
+  }
+});
+
+test("missing groups return 404 for visitors and members", async (t) => {
+  const { load, event } = fixture(t);
+
+  for (const locals of [{}, event("owner").locals]) {
+    await assert.rejects(load({ ...event("owner", {}, "missing"), locals }), { status: 404 });
+  }
+});
+
+test("only the owner receives the requested group's restrictions, including their own", async (t) => {
+  const { load, event, sqlite } = fixture(t);
+  sqlite.exec(`
+    INSERT INTO swap_group_restriction (id, group_id, sender_id, recipient_id) VALUES
+      (1, 1, 'owner', 'recipient'), (2, 2, 'owner', 'bystander');
+  `);
+
+  const owner = (await load(event("owner"))).joined;
+  assert.equal(owner.isOwner, true);
+  assert.deepEqual(Array.from(owner.restrictions ?? []), ["owner->recipient"]);
+
+  const member = (await load(event("recipient"))).joined;
+  assert.equal(member.isOwner, false);
+  assert.equal(member.restrictions, null);
+});
+
+test("closed and archived groups reject new members", async (t) => {
+  for (const state of ["closed", "archived"]) {
+    await t.test(state, async (t) => {
+      const { route, load, event, sqlite } = fixture(t);
+      sqlite.exec(
+        state === "closed"
+          ? "UPDATE swap_group SET closed = 1 WHERE id = 1"
+          : "UPDATE swap_group SET owner_id = NULL WHERE id = 1",
+      );
+
+      await assert.rejects(route.POST(event("newcomer")), { status: 403 });
+      const { joined } = await load(event("recipient"));
+      assert.ok(!joined.members.some((member) => member.id === "newcomer"));
+    });
+  }
+});
 
 test("group loader returns an empty wishlist when the member has no items", async (t) => {
   const { load, event } = fixture(t);

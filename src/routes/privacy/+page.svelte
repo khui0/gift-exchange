@@ -35,7 +35,7 @@
   </p>
   <h3>International data transfers</h3>
   <p>
-    If you use {APP_NAME} from outside the United States, your date will be transferred to and stored
+    If you use {APP_NAME} from outside the United States, your data will be transferred to and stored
     in the United States.
   </p>
   <h3>Data retention</h3>

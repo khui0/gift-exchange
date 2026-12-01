@@ -7,7 +7,11 @@ import { FormState } from "../src/lib/types.ts";
 
 type Result = { error?: { message?: string; code?: string } };
 
-function fixture(pageName: "register" | "login" | "reset-password", search = "?code=invitation") {
+function fixture(
+  pageName: "register" | "login" | "reset-password",
+  search = "?code=invitation",
+  googleSignInEnabled = false,
+) {
   const source = readFileSync(
     new URL(`../src/routes/(auth)/${pageName}/+page.svelte`, import.meta.url),
     "utf8",
@@ -21,7 +25,7 @@ function fixture(pageName: "register" | "login" | "reset-password", search = "?c
       ${pageName === "register" ? 'name = "Test User";' : ""}
     }
     export const submit = ${pageName === "register" ? "register" : pageName === "login" ? "signIn" : "resetPassword"};
-    ${pageName === "login" ? "export { requestPasswordReset };" : ""}
+    ${pageName === "login" ? "export { requestPasswordReset, signInWithGoogle };" : ""}
     export function getState() { return { state: formState, message: ${pageName === "login" ? "errorMessage" : "statusMessage"}, ${pageName === "login" ? "sentReset" : ""} }; }
   `,
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
@@ -42,6 +46,7 @@ function fixture(pageName: "register" | "login" | "reset-password", search = "?c
     module,
     exports: module.exports,
     $state: (value: unknown) => value,
+    $props: () => ({ data: { googleSignInEnabled } }),
     URLSearchParams,
     window: { location: { search: url.search } },
     console,
@@ -51,7 +56,7 @@ function fixture(pageName: "register" | "login" | "reset-password", search = "?c
           return {
             authClient: {
               signUp: { email: method("signup") },
-              signIn: { email: method("signin") },
+              signIn: { email: method("signin"), social: method("social-signin") },
               requestPasswordReset: method("request-reset"),
               resetPassword: method("reset"),
             },
@@ -75,11 +80,43 @@ function fixture(pageName: "register" | "login" | "reset-password", search = "?c
     fill: () => void;
     submit: () => Promise<void>;
     requestPasswordReset: () => Promise<void>;
+    signInWithGoogle: () => Promise<void>;
     getState: () => { state: FormState; message: string; sentReset: boolean };
   };
   component.fill();
   return { component, requests, source };
 }
+
+test("Google sign-in does not submit when the provider is unavailable", async () => {
+  const { component, requests } = fixture("login");
+
+  await component.signInWithGoogle();
+
+  assert.equal(requests.length, 0);
+  assert.equal(component.getState().state, FormState.Idle);
+});
+
+test("Google sign-in preserves invitations, blocks duplicate requests, and recovers from failure", async () => {
+  const { component, requests } = fixture("login", "?code=invitation", true);
+  const first = component.signInWithGoogle();
+
+  assert.equal(component.getState().state, FormState.Pending);
+  await component.signInWithGoogle();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].method, "social-signin");
+  assert.equal(requests[0].body.provider, "google");
+  assert.equal(requests[0].body.callbackURL, "/g/invitation");
+
+  requests[0].reject(new Error("Network unavailable"));
+  await first;
+  assert.equal(component.getState().state, FormState.Error);
+  assert.ok(component.getState().message);
+
+  const retry = component.signInWithGoogle();
+  requests[1].resolve({});
+  await retry;
+  assert.equal(component.getState().state, FormState.Idle);
+});
 
 for (const page of ["register", "login", "reset-password"] as const) {
   test(`${page} blocks duplicate submissions, recovers from network failure, and can retry`, async () => {
