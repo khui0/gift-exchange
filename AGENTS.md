@@ -44,3 +44,13 @@ Do not create commits unless the user asks. When authorized, use Conventional Co
 - Run `svelte-autofixer` on each changed Svelte component or module, including code written to project files. Fix applicable findings and rerun after corrections. Explain any remaining findings that cannot be resolved within scope.
 - MCP analysis supplements repository checks. If a required tool is unavailable, report that limitation and run the available checks.
 - Generate Playground links with `playground-link` only when explicitly requested for standalone examples. Do not use it for code written to project files.
+
+## 7. Testing
+
+- Add or update tests when they protect meaningful behavior affected by the change. Prefer extending existing coverage over duplicating it.
+- Base expected results on requirements and established application rules. Clarify material ambiguity before encoding a new rule.
+- Assert observable outcomes through public interfaces. Avoid private state, source-code parsing, and assertions that repeat the implementation.
+- For UI behavior, render components and interact with real controls. Mock external dependencies rather than Svelte reactivity or internal application helpers.
+- For database behavior, use the existing PostgreSQL fixtures and real migrations. Isolate test data and clean up resources created by the tests.
+- Keep tests repeatable. Prefer controlled responses and events over arbitrary sleeps.
+- Investigate failures before changing code or expectations. Correct faulty tests when justified; do not weaken assertions or skip coverage merely to make checks pass.
