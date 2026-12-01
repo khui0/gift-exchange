@@ -3,6 +3,7 @@
   import FormField from "#lib/components/form/form-field.svelte";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import { FormState } from "#lib/types.ts";
+  import { onMount } from "svelte";
 
   const session = authClient.useSession();
 
@@ -11,27 +12,41 @@
 
   let newEmail = $state("");
 
-  session.subscribe((value) => {
-    if (!value.data) return;
-    newEmail = value.data.user.email;
+  onMount(() => {
+    let previousValue = "";
+    return session.subscribe((value) => {
+      if (!value.data) return;
+      if (newEmail === previousValue) {
+        newEmail = value.data.user.email;
+      }
+      previousValue = value.data.user.email;
+    });
   });
 
   async function changeEmail() {
-    const { error } = await authClient.changeEmail({
-      newEmail: newEmail.trim(),
-      callbackURL: "/",
-    });
+    if (formState === FormState.Pending) return;
+    formState = FormState.Pending;
+    statusMessage = "";
+    try {
+      const { error } = await authClient.changeEmail({
+        newEmail: newEmail.trim(),
+        callbackURL: "/",
+      });
 
-    if (error) {
+      if (error) {
+        formState = FormState.Error;
+        statusMessage =
+          error.code === "VALIDATION_ERROR"
+            ? "Please enter a valid email address."
+            : error.message || "Unable to change your email.";
+      } else {
+        formState = FormState.Success;
+        statusMessage =
+          "An email has been sent to your current email. Check your inbox to confirm the change.";
+      }
+    } catch {
       formState = FormState.Error;
-      statusMessage =
-        error.code === "VALIDATION_ERROR"
-          ? "Please enter a valid email address."
-          : error.message || "Unable to change your email.";
-    } else {
-      formState = FormState.Success;
-      statusMessage =
-        "An email has been sent to your current email. Check your inbox to confirm the change.";
+      statusMessage = "Unable to change your email.";
     }
   }
 </script>
@@ -48,4 +63,6 @@
 <FormStatus state={formState}>
   {statusMessage}
 </FormStatus>
-<button class="btn mt-3 self-start" onclick={changeEmail}>Set new email</button>
+<button class="btn mt-3 self-start" onclick={changeEmail} disabled={formState === FormState.Pending}
+  >Set new email</button
+>
