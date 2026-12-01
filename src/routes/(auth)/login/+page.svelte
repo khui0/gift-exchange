@@ -5,6 +5,9 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import GoogleIcon from "~icons/thesvg-color/google";
+  import type { PageProps } from "./$types";
+
+  let { data }: PageProps = $props();
 
   let email: string = $state("");
   let password: string = $state("");
@@ -48,6 +51,7 @@
   }
 
   async function signInWithGoogle() {
+    if (!data.googleSignInEnabled) return;
     if (formState === FormState.Pending || verificationState === FormState.Pending) return;
     formState = FormState.Pending;
     errorMessage = "";
@@ -132,7 +136,9 @@
   <button
     type="button"
     class="btn w-full"
-    disabled={formState === FormState.Pending || verificationState === FormState.Pending}
+    disabled={!data.googleSignInEnabled ||
+      formState === FormState.Pending ||
+      verificationState === FormState.Pending}
     onclick={signInWithGoogle}
   >
     <GoogleIcon />
