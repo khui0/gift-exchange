@@ -55,7 +55,7 @@ test("notification retry uses the existing draw and refreshes it", async () => {
   const screen = await render(Controls, { joined });
   await screen.getByRole("button", { name: "Manage Group" }).click();
   await screen.getByRole("button", { name: "Retry Notifications" }).click();
-  await expect.element(screen.getByText("Action completed")).toBeVisible();
+  await expect.element(screen.getByText("Success")).toBeVisible();
   expect(fetch).toHaveBeenCalledWith("/api/group/current/match", { method: "PATCH" });
   expect(refreshAll).toHaveBeenCalledTimes(1);
 });
@@ -83,7 +83,7 @@ test("members can leave before matches are picked", async () => {
   await screen.getByRole("button", { name: "Leave Group" }).click();
   expect(fetch).not.toHaveBeenCalled();
   await screen.getByRole("dialog").getByRole("button", { name: "Leave", exact: true }).click();
-  await expect.element(screen.getByText("Action completed")).toBeVisible();
+  await expect.element(screen.getByText("Success")).toBeVisible();
   expect(fetch).toHaveBeenCalledWith("/api/group/current/user", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
