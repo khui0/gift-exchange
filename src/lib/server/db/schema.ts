@@ -105,6 +105,7 @@ export const swapGroupMatch = pgTable(
   {
     id: serial("id").primaryKey(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    notifiedAt: timestamp("notified_at"),
     updatedAt: timestamp("updated_at")
       .defaultNow()
       .$onUpdate(() => /* @__PURE__ */ new Date())

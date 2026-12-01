@@ -53,6 +53,12 @@ export async function generateMatches(code: string) {
   return result;
 }
 
+export async function retryNotifications(code: string) {
+  const result = await requestGroupAction(`/api/group/${code}/match`, "PATCH");
+  await refreshAll();
+  return result;
+}
+
 export async function resetMatches(code: string) {
   const result = await requestGroupAction(`/api/group/${code}/match`, "DELETE");
   await refreshAll();

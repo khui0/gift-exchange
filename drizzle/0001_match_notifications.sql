@@ -1,0 +1,1 @@
+ALTER TABLE "swap_group_match" ADD COLUMN "notified_at" timestamp;

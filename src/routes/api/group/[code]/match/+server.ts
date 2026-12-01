@@ -7,7 +7,7 @@ import {
   user,
 } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { swap } from "./swap.js";
 import { sendGroupNotification } from "#lib/server/email.svelte.js";
 import { APP_URL } from "$app/env/private";
@@ -21,7 +21,7 @@ export async function POST({ locals, params }) {
   const code = params.code;
   const userId = locals.user.id;
 
-  const { group, members } = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const group = (
       await tx
         .select({
@@ -94,24 +94,69 @@ export async function POST({ locals, params }) {
     } catch {
       return error(500);
     }
-
-    return { group, members };
   });
 
-  try {
-    await sendGroupNotification(
-      members.map((user) => ({
-        name: user.name,
-        email: user.email,
-      })),
-      group.name,
-      `${APP_URL}/g/${code}`,
-    );
+  // Matching has committed. Delivery errors must not suggest the draw failed.
+  const warning = await notifyMembers(code, userId).catch(() => true);
+  return Response.json(warning ? { warning: notificationWarning } : {}, { status: 201 });
+}
 
-    return Response.json({}, { status: 201 });
-  } catch {
-    return error(500);
-  }
+const notificationWarning =
+  "Some notification emails could not be sent. Use Retry Notifications in Manage Group to try again. Your matches have been saved.";
+
+async function notifyMembers(code: string, userId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    // Serialize delivery with other retries and resets so emails refer to the
+    // current draw, and a successful delivery is not resent by parallel retries.
+    const [group] = await tx
+      .select({
+        id: swapGroup.id,
+        ownerId: swapGroup.ownerId,
+        name: swapGroup.name,
+        closed: swapGroup.closed,
+      })
+      .from(swapGroup)
+      .where(eq(swapGroup.code, code))
+      .for("update");
+    if (!group) error(404, "Group does not exist");
+    if (group.ownerId !== userId) error(403, "Unauthorized");
+    if (!group.closed) return false;
+
+    const pending = await tx
+      .select({ id: swapGroupMatch.id, name: user.name, email: user.email })
+      .from(swapGroupMatch)
+      .innerJoin(user, eq(swapGroupMatch.senderId, user.id))
+      .innerJoin(
+        swapGroupMember,
+        and(
+          eq(swapGroupMember.userId, user.id),
+          eq(swapGroupMember.groupId, swapGroupMatch.groupId),
+        ),
+      )
+      .where(and(eq(swapGroupMatch.groupId, group.id), isNull(swapGroupMatch.notifiedAt)));
+    if (pending.length === 0) return false;
+
+    const delivered = new Set(
+      await sendGroupNotification(pending, group.name, `${APP_URL}/g/${code}`),
+    );
+    const deliveredIds = pending
+      .filter((member) => delivered.has(member.email))
+      .map((member) => member.id);
+    if (deliveredIds.length > 0) {
+      await tx
+        .update(swapGroupMatch)
+        .set({ notifiedAt: new Date(), updatedAt: swapGroupMatch.updatedAt })
+        .where(inArray(swapGroupMatch.id, deliveredIds));
+    }
+    return deliveredIds.length !== pending.length;
+  });
+}
+
+// Retry notifications without changing any assignments.
+export async function PATCH({ locals, params }) {
+  if (!locals.session || !locals.user) error(401, "Unauthorized");
+  const warning = await notifyMembers(params.code, locals.user.id);
+  return Response.json(warning ? { warning: notificationWarning } : {}, { status: 200 });
 }
 
 // Reset group matches

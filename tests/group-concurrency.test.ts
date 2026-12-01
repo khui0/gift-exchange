@@ -70,6 +70,7 @@ test(
         sender_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
         recipient_id TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
         created_at TIMESTAMP NOT NULL DEFAULT now(), updated_at TIMESTAMP NOT NULL DEFAULT now(),
+        notified_at TIMESTAMP,
         UNIQUE(group_id, sender_id), UNIQUE(group_id, recipient_id)
       );
       CREATE TABLE swap_group_restriction (
@@ -90,6 +91,7 @@ test(
     `);
     const db = drizzle(client, { schema });
     const notifications: unknown[][] = [];
+    const failedEmails = new Set<string>();
     const generationInputs: { members: string[]; restrictions: string[] }[] = [];
     function loadModule(path: string): Record<string, Handler> {
       const source = readFileSync(new URL(path, import.meta.url), "utf8");
@@ -117,6 +119,9 @@ test(
             return {
               sendGroupNotification: async (...args: unknown[]) => {
                 notifications.push(args);
+                return (args[0] as { email: string }[])
+                  .filter((member) => !failedEmails.has(member.email))
+                  .map((member) => member.email);
               },
             };
           case "./swap.js":
@@ -145,6 +150,7 @@ test(
     });
     async function seed() {
       notifications.length = 0;
+      failedEmails.clear();
       generationInputs.length = 0;
       await client.unsafe('TRUNCATE "user" RESTART IDENTITY CASCADE');
       await client`INSERT INTO "user" VALUES
@@ -255,6 +261,42 @@ test(
       assert.equal(notifications.length, 1);
     });
 
+    await t.test(
+      "partial notification failures preserve the draw and concurrent retries send only pending emails",
+      async () => {
+        await seed();
+        failedEmails.add("alice@example.com");
+        const response = await match.POST(event());
+        assert.equal(response.status, 201);
+        assert.match((await response.json()).warning, /matches have been saved/);
+        const assignments =
+          await client`SELECT sender_id, recipient_id FROM swap_group_match ORDER BY sender_id`;
+        const [group] = await client`SELECT closed FROM swap_group WHERE id = 1`;
+        assert.equal(group.closed, true);
+        const [sent] =
+          await client`SELECT count(*)::int AS count FROM swap_group_match WHERE notified_at IS NOT NULL`;
+        assert.equal(sent.count, 2);
+
+        failedEmails.clear();
+        const retries = await queuedRequests(
+          groupLock,
+          Array.from({ length: 4 }, () => () => match.PATCH(event())),
+        );
+        assert.deepEqual(retries.map(status), [200, 200, 200, 200]);
+        assert.equal(notifications.length, 2);
+        assert.deepEqual(
+          (notifications[1][0] as { email: string }[]).map((member) => member.email),
+          ["alice@example.com"],
+        );
+        assert.deepEqual(
+          await client`SELECT sender_id, recipient_id FROM swap_group_match ORDER BY sender_id`,
+          assignments,
+        );
+        await match.PATCH(event());
+        assert.equal(notifications.length, 2);
+      },
+    );
+
     await t.test("reset rolls back reopening when clearing matches fails", async () => {
       await seed();
       await match.POST(event());
@@ -300,7 +342,11 @@ test(
         assert.equal(group.closed, false);
         const [row] = await client`SELECT count(*)::int AS count FROM swap_group_match`;
         assert.equal(row.count, 0);
-        assert.equal(notifications.length, 1);
+        assert.equal(
+          notifications.length,
+          0,
+          "A reset queued before notification delivery must not send obsolete results",
+        );
       },
     );
 
@@ -377,7 +423,7 @@ test(
 
     await t.test("match and restriction writes still require the owner", async () => {
       await seed();
-      for (const handler of [match.POST, match.DELETE, restriction.PUT]) {
+      for (const handler of [match.POST, match.PATCH, match.DELETE, restriction.PUT]) {
         await assert.rejects(handler({ ...event(), locals: {} }), { status: 401 });
         await assert.rejects(handler(event({ senderId: "alice", restrictions: [] }, "alice")), {
           status: 403,

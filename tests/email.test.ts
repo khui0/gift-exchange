@@ -16,10 +16,16 @@ const cases = [
   ["sendDeleteAccount", ["recipient@example.com", "Recipient", "https://example.com/delete"]],
 ] as const;
 
-type EmailHelpers = Record<(typeof cases)[number][0], (...args: string[]) => Promise<void>>;
+type EmailHelpers = Record<(typeof cases)[number][0], (...args: string[]) => Promise<void>> & {
+  sendGroupNotification: (
+    recipients: { name: string; email: string }[],
+    groupName: string,
+    groupUrl: string,
+  ) => Promise<string[]>;
+};
 
 function loadEmailHelpers(
-  sendMail: () => Promise<void>,
+  sendMail: (options: { to: string }) => Promise<void>,
   render: (
     component: unknown,
     options: { props: Record<string, string> },
@@ -135,3 +141,38 @@ for (const [name, args] of cases) {
     await rejected;
   });
 }
+
+test("group notifications wait for every delivery and report successful recipients after partial failure", async () => {
+  const pending = Promise.withResolvers<void>();
+  const delivered: string[] = [];
+  const started = Promise.withResolvers<void>();
+  const helpers = loadEmailHelpers(async ({ to }) => {
+    if (to === "failed@example.com") throw new Error("SMTP timeout");
+    if (to === "slow@example.com") {
+      started.resolve();
+      await pending.promise;
+    }
+    delivered.push(to);
+  });
+  let finished = false;
+  const sending = helpers
+    .sendGroupNotification(
+      [
+        { name: "Failed", email: "failed@example.com" },
+        { name: "Fast", email: "fast@example.com" },
+        { name: "Slow", email: "slow@example.com" },
+      ],
+      "Group",
+      "https://example.com/group",
+    )
+    .then((result) => {
+      finished = true;
+      return result;
+    });
+  await started.promise;
+  await setImmediate();
+  assert.equal(finished, false);
+  pending.resolve();
+  assert.deepEqual(Array.from(await sending).sort(), ["fast@example.com", "slow@example.com"]);
+  assert.deepEqual(delivered.sort(), ["fast@example.com", "slow@example.com"]);
+});
