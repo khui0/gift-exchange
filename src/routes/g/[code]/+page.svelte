@@ -54,7 +54,7 @@
       </div>
     </section>
     <section>
-      <h2>Members</h2>
+      <h2>Members <span class="text-base-content/50">({data.joined.members.length})</span></h2>
       <SelfCard joined={data.joined} />
       <MembersList joined={data.joined} />
     </section>
