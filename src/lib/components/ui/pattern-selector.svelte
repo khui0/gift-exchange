@@ -19,7 +19,7 @@
       aria-label="Pattern {i + 1}"
     >
       {#if value === i + 1}
-        <CircleCheckFilledIcon />
+        <span class="drop-shadow-md"><CircleCheckFilledIcon /></span>
       {/if}
     </button>
   {/each}
