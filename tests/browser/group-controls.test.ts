@@ -76,6 +76,31 @@ test("ordinary members do not receive owner controls and archived groups disable
     .toBeDisabled();
 });
 
+test("members can leave before matches are picked", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({}));
+  const joined = joinedGroup({ isOwner: false });
+  const screen = await render(Controls, { joined });
+  await screen.getByRole("button", { name: "Leave Group" }).click();
+  expect(fetch).not.toHaveBeenCalled();
+  await screen.getByRole("dialog").getByRole("button", { name: "Leave", exact: true }).click();
+  await expect.element(screen.getByText("Action completed")).toBeVisible();
+  expect(fetch).toHaveBeenCalledWith("/api/group/current/user", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId: joined.self.id }),
+  });
+  expect(refreshAll).toHaveBeenCalledTimes(1);
+});
+
+test("the leave button stays visible but disabled after matches are picked", async () => {
+  const joined = joinedGroup({ isOwner: false });
+  joined.group.closed = true;
+  const screen = await render(Controls, { joined });
+  const leave = screen.getByRole("button", { name: "Leave Group" });
+  await expect.element(leave).toBeVisible();
+  await expect.element(leave).toBeDisabled();
+});
+
 test("archived groups keep the results action working alongside the owner warning", async () => {
   const joined = joinedGroup({
     archived: true,

@@ -360,6 +360,54 @@ test("group mutations against PostgreSQL", async (t) => {
     assert.equal(row.count, 0);
   });
 
+  await t.test("members cannot leave after matching but can leave after a reset", async () => {
+    await seed();
+    await match.POST(event());
+    const pairs =
+      await client`SELECT sender_id, recipient_id FROM swap_group_match ORDER BY sender_id`;
+    await assert.rejects(member.DELETE(event({ userId: "alice" }, "alice")), { status: 403 });
+    const [row] = await client`SELECT count(*)::int AS count FROM swap_group_member
+      WHERE group_id = 1 AND user_id = 'alice'`;
+    assert.equal(row.count, 1);
+    assert.deepEqual(
+      await client`SELECT sender_id, recipient_id FROM swap_group_match ORDER BY sender_id`,
+      pairs,
+    );
+    await match.DELETE(event());
+    assert.equal((await member.DELETE(event({ userId: "alice" }, "alice"))).status, 201);
+    const [remaining] = await client`SELECT count(*)::int AS count FROM swap_group_member
+      WHERE group_id = 1 AND user_id = 'alice'`;
+    assert.equal(remaining.count, 0);
+  });
+
+  await t.test("a leave queued before generation is excluded from the matches", async () => {
+    await seed();
+    const results = await queuedRequests(groupLock, [
+      () => member.DELETE(event({ userId: "alice" }, "alice")),
+      () => match.POST(event()),
+    ]);
+    assert.deepEqual(results.map(status), [201, 201]);
+    const rows =
+      await client`SELECT sender_id, recipient_id FROM swap_group_match ORDER BY sender_id`;
+    assert.deepEqual(
+      rows.map(({ sender_id }) => sender_id),
+      ["bob", "owner"],
+    );
+    assert.deepEqual(rows.map(({ recipient_id }) => recipient_id).sort(), ["bob", "owner"]);
+  });
+
+  await t.test("a leave queued after generation is rejected", async () => {
+    await seed();
+    const results = await queuedRequests(groupLock, [
+      () => match.POST(event()),
+      () => member.DELETE(event({ userId: "alice" }, "alice")),
+    ]);
+    assert.deepEqual(results.map(status), [201, 403]);
+    const [row] = await client`SELECT count(*)::int AS count FROM swap_group_member
+      WHERE group_id = 1 AND user_id = 'alice'`;
+    assert.equal(row.count, 1);
+  });
+
   await t.test("generation reads restriction saves queued before it", async () => {
     await seed();
     const results = await queuedRequests(groupLock, [

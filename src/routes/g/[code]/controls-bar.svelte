@@ -113,7 +113,9 @@
       </ContextMenu>
     {:else}
       <button class="btn" onclick={share}>Invite</button>
-      <button class="btn" onclick={leaveGroupConfirm.prompt}>Leave Group</button>
+      <button class="btn" onclick={leaveGroupConfirm.prompt} disabled={joined.group.closed}>
+        Leave Group
+      </button>
     {/if}
   </div>
 </div>

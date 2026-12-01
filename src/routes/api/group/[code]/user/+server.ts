@@ -103,37 +103,45 @@ export async function DELETE({ request, locals, params }) {
   }
 
   const code = params.code;
-
-  const group = (
-    await db
-      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
-      .from(swapGroup)
-      .where(eq(swapGroup.code, code))
-  )[0];
-
-  if (!group) {
-    return error(400, "Group does not exist");
-  }
-
+  const userId = locals.user.id;
   const body = await readBody(request, removeMemberSchema);
 
-  // Prevent non owner from deleting other users
-  if (group.ownerId !== locals.user.id && body.userId !== locals.user.id) {
-    return error(403, "Unauthorized");
-  }
+  await db.transaction(async (tx) => {
+    const group = (
+      await tx
+        .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId, closed: swapGroup.closed })
+        .from(swapGroup)
+        .where(eq(swapGroup.code, code))
+        .for("update")
+    )[0];
 
-  if (group.ownerId === locals.user.id && body.userId === locals.user.id) {
-    return error(400, "Cannot delete yourself");
-  }
+    if (!group) {
+      return error(400, "Group does not exist");
+    }
 
-  try {
-    await db
-      .delete(swapGroupMember)
-      .where(
-        and(eq(swapGroupMember.groupId, group.groupId), eq(swapGroupMember.userId, body.userId)),
-      );
-    return Response.json({}, { status: 201 });
-  } catch {
-    return error(500);
-  }
+    // Prevent non owner from deleting other users
+    if (group.ownerId !== userId && body.userId !== userId) {
+      return error(403, "Unauthorized");
+    }
+
+    if (group.ownerId === userId && body.userId === userId) {
+      return error(400, "Cannot delete yourself");
+    }
+
+    if (group.closed && body.userId === userId) {
+      return error(403, "Cannot leave after matches have been picked");
+    }
+
+    try {
+      await tx
+        .delete(swapGroupMember)
+        .where(
+          and(eq(swapGroupMember.groupId, group.groupId), eq(swapGroupMember.userId, body.userId)),
+        );
+    } catch {
+      return error(500);
+    }
+  });
+
+  return Response.json({}, { status: 201 });
 }
