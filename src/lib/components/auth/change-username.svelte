@@ -3,6 +3,7 @@
   import FormField from "#lib/components/form/form-field.svelte";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import { FormState } from "#lib/types.ts";
+  import { onMount } from "svelte";
 
   const session = authClient.useSession();
 
@@ -11,22 +12,36 @@
 
   let newName = $state("");
 
-  session.subscribe((value) => {
-    if (!value.data) return;
-    newName = value.data.user.name;
+  onMount(() => {
+    let previousValue = "";
+    return session.subscribe((value) => {
+      if (!value.data) return;
+      if (newName === previousValue) {
+        newName = value.data.user.name;
+      }
+      previousValue = value.data.user.name;
+    });
   });
 
   async function submit() {
-    const { error } = await authClient.updateUser({
-      name: newName,
-    });
+    if (formState === FormState.Pending) return;
+    formState = FormState.Pending;
+    statusMessage = "";
+    try {
+      const { error } = await authClient.updateUser({
+        name: newName,
+      });
 
-    if (error) {
+      if (error) {
+        formState = FormState.Error;
+        statusMessage = error.message || "";
+      } else {
+        formState = FormState.Success;
+        statusMessage = "Display name changed";
+      }
+    } catch {
       formState = FormState.Error;
-      statusMessage = error.message || "";
-    } else {
-      formState = FormState.Success;
-      statusMessage = "Display name changed";
+      statusMessage = "Unable to change your display name.";
     }
   }
 </script>
@@ -42,4 +57,6 @@
 <FormStatus state={formState}>
   {statusMessage}
 </FormStatus>
-<button class="btn mt-3 self-start" onclick={submit}>Set new display name</button>
+<button class="btn mt-3 self-start" onclick={submit} disabled={formState === FormState.Pending}
+  >Set new display name</button
+>
