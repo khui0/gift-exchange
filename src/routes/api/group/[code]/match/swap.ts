@@ -2,44 +2,46 @@ export function swap(
   participants: string[],
   restricted: Set<string>,
 ): Record<string, string> | null {
-  // Precompute allowed receivers per giver
-  const allowed: Record<string, string[]> = {};
-  for (const giver of participants) {
-    allowed[giver] = participants.filter(
-      (receiver) => receiver !== giver && !restricted.has(`${giver}->${receiver}`),
-    );
-    // If a giver has no allowed receivers, impossible immediately
-    if (allowed[giver].length === 0) return null;
+  if (participants.length < 2) return null;
+
+  function shuffle<T>(values: T[]): T[] {
+    for (let index = values.length - 1; index > 0; index--) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [values[index], values[other]] = [values[other], values[index]];
+    }
+    return values;
   }
 
-  // Randomize order to reduce bias & increase success likelihood
-  const randomOrder = [...participants].sort(() => Math.random() - 0.5);
+  const allowed = new Map(
+    participants.map((sender) => [
+      sender,
+      shuffle(
+        participants.filter(
+          (recipient) => recipient !== sender && !restricted.has(`${sender}->${recipient}`),
+        ),
+      ),
+    ]),
+  );
+  const senders = new Map<string, string>();
 
-  const used = new Set<string>();
-  const assignment: Record<string, string> = {};
-
-  function dfs(index: number): boolean {
-    if (index === randomOrder.length) return true;
-
-    const giver = randomOrder[index];
-
-    // Shuffle allowed receivers for randomness
-    const candidates = [...allowed[giver]].sort(() => Math.random() - 0.5);
-
-    for (const receiver of candidates) {
-      if (used.has(receiver)) continue;
-
-      assignment[giver] = receiver;
-      used.add(receiver);
-
-      if (dfs(index + 1)) return true;
-
-      delete assignment[giver];
-      used.delete(receiver);
+  // Find augmenting paths rather than enumerating all complete assignments.
+  // Each search visits a recipient at most once, including impossible draws.
+  function assign(sender: string, visited: Set<string>): boolean {
+    for (const recipient of allowed.get(sender) ?? []) {
+      if (visited.has(recipient)) continue;
+      visited.add(recipient);
+      const previous = senders.get(recipient);
+      if (previous === undefined || assign(previous, visited)) {
+        senders.set(recipient, sender);
+        return true;
+      }
     }
-
     return false;
   }
 
-  return dfs(0) ? assignment : null;
+  for (const sender of shuffle([...participants])) {
+    if (!assign(sender, new Set())) return null;
+  }
+
+  return Object.fromEntries(Array.from(senders, ([recipient, sender]) => [sender, recipient]));
 }
