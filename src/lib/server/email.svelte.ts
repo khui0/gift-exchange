@@ -18,6 +18,9 @@ export const transporter = nodemailer.createTransport({
   host: env.SMTP_HOST,
   port: 587,
   secure: false,
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 15_000,
   auth: {
     user: env.SMTP_USER,
     pass: env.SMTP_PASSWORD,
@@ -77,20 +80,24 @@ export async function sendGroupNotification(
 ) {
   const limit = pLimit(5);
 
-  await Promise.all(
-    recipients.map(async (user) => {
-      const html = await render(MatchNotification, {
-        props: { name: user.name, groupUrl, groupName },
-      });
+  const results = await Promise.allSettled(
+    recipients.map((user) =>
+      limit(async () => {
+        const html = await render(MatchNotification, {
+          props: { name: user.name, groupUrl, groupName },
+        });
 
-      return limit(() =>
-        transporter.sendMail({
+        await transporter.sendMail({
           from: env.SMTP_FROM,
           to: user.email,
           subject: "Your recipient has been chosen!",
           html,
-        }),
-      );
-    }),
+        });
+      }),
+    ),
   );
+
+  return recipients
+    .filter((_, index) => results[index].status === "fulfilled")
+    .map((user) => user.email);
 }

@@ -76,5 +76,16 @@ test(
       `;
       assert.equal(stored.edited_at, "2026-01-01 12:00:00");
     });
+
+    await t.test("new match notifications remain pending until delivery is recorded", async () => {
+      await client`INSERT INTO "user" (id, name, email) VALUES ('sender', 'Sender', 'sender@example.com'), ('recipient', 'Recipient', 'recipient@example.com')`;
+      const [match] =
+        await client`INSERT INTO swap_group_match (group_id, sender_id, recipient_id) VALUES (${group.id}, 'sender', 'recipient') RETURNING id, notified_at`;
+      assert.equal(match.notified_at, null);
+      await client`UPDATE swap_group_match SET notified_at = now() WHERE id = ${match.id}`;
+      const [delivered] =
+        await client`SELECT notified_at FROM swap_group_match WHERE id = ${match.id}`;
+      assert.ok(delivered.notified_at instanceof Date);
+    });
   },
 );

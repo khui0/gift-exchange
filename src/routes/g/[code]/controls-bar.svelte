@@ -12,6 +12,7 @@
     generateMatches,
     leaveGroup,
     resetMatches,
+    retryNotifications,
     type GroupActionResult,
   } from "./group-actions";
   import MessageIcon from "~icons/tabler/message";
@@ -90,6 +91,10 @@
           {#if joined.group.closed}
             <button onclick={resetMatchesConfirm.prompt} disabled={formState === FormState.Pending}
               >Reset Matches</button
+            >
+            <button
+              onclick={() => runAction(() => retryNotifications(joined.group.code))}
+              disabled={formState === FormState.Pending}>Retry Notifications</button
             >
           {/if}
           <button

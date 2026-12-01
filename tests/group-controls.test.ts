@@ -3,7 +3,7 @@ import test from "node:test";
 import { FormState } from "../src/lib/types.ts";
 import { scriptFixture } from "./helpers/script-fixture.ts";
 
-test("group controls report failed actions and reject duplicate submissions", async () => {
+test("group controls surface committed notification warnings and reject duplicate actions", async () => {
   const component = scriptFixture(
     "../src/routes/g/[code]/controls-bar.svelte",
     `
@@ -37,10 +37,10 @@ test("group controls report failed actions and reject duplicate submissions", as
     return {};
   });
   assert.equal(duplicateRan, false);
-  finish({});
+  finish({ warning: "Matches saved, but some emails failed" });
   await pending;
-  assert.equal(component.getState().state, FormState.Success);
-  assert.equal(component.getState().message, "Action completed");
+  assert.equal(component.getState().state, FormState.Error);
+  assert.equal(component.getState().message, "Matches saved, but some emails failed");
 
   await component.runAction(async () => {
     throw new Error("Group is closed");
