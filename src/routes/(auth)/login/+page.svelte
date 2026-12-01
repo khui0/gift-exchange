@@ -102,6 +102,20 @@
   }}
 >
   <h1 class="mb-2 text-2xl font-semibold">Welcome back!</h1>
+  <button
+    type="button"
+    class="btn w-full"
+    onclick={async (e) => {
+      e.preventDefault();
+      const code = page.url.searchParams.get("code");
+
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: code ? `/g/${encodeURIComponent(code)}` : "/",
+      });
+    }}>Sign in with Google</button
+  >
+  <p class="my-3 self-center text-center text-sm text-base-content/50">or</p>
   <input
     type="email"
     name="email"

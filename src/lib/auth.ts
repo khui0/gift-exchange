@@ -1,5 +1,10 @@
 import { db } from "#lib/server/db/index.js";
-import { APP_URL, BETTER_AUTH_SECRET } from "$app/env/private";
+import {
+  APP_URL,
+  BETTER_AUTH_SECRET,
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
+} from "$app/env/private";
 import { getRequestEvent } from "$app/server";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -11,6 +16,13 @@ import { sveltekitCookies } from "better-auth/svelte-kit";
 export const auth = betterAuth({
   baseURL: APP_URL,
   secret: BETTER_AUTH_SECRET,
+  socialProviders: {
+    google: {
+      prompt: "select_account",
+      clientId: GOOGLE_CLIENT_ID,
+      clientSecret: GOOGLE_CLIENT_SECRET,
+    },
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     transaction: true,

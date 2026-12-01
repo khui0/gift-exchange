@@ -8,4 +8,6 @@ export const variables = defineEnvVars({
   SMTP_FROM: {},
   SMTP_USER: {},
   SMTP_PASSWORD: {},
+  GOOGLE_CLIENT_ID: {},
+  GOOGLE_CLIENT_SECRET: {},
 });
