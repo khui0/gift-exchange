@@ -110,12 +110,9 @@ test("development auth rejects sign-in from an unlisted origin", async () => {
   );
 });
 
-test("development without extra origins and production keep APP_URL as the fixed base URL", () => {
-  for (const { auth } of [fixture(true, ""), fixture(false)]) {
-    assert.equal(auth.options.baseURL, appOrigin);
-    assert.equal(
-      svelteKit.isAuthPath(`${tailnetOrigin}/api/auth/get-session`, auth.options),
-      false,
-    );
+test("development without extra origins and production route auth only at APP_URL", async () => {
+  for (const { request } of [fixture(true, ""), fixture(false)]) {
+    assert.equal((await request(appOrigin, "/get-session")).status, 200);
+    assert.equal((await request(tailnetOrigin, "/get-session")).status, 404);
   }
 });

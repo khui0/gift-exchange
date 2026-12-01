@@ -24,3 +24,6 @@ vite.config.ts.timestamp-*
 
 localhost.pem
 localhost-key.pem
+
+# Test artifacts
+.vitest/
