@@ -42,7 +42,7 @@
     try {
       const result = await action();
       formState = result?.warning ? FormState.Error : FormState.Success;
-      statusMessage = result?.warning || "Action completed";
+      statusMessage = result?.warning || "Success";
     } catch (error) {
       formState = FormState.Error;
       statusMessage = error instanceof Error ? error.message : "Unable to complete this action.";
