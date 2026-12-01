@@ -1,13 +1,21 @@
 <script lang="ts">
+  import FormStatus from "#lib/components/form/form-status.svelte";
   import CreatePostModal from "#lib/components/group/create-post-modal.svelte";
   import EditGroupModal from "#lib/components/group/edit-group-modal.svelte";
   import WishlistModal from "#lib/components/group/wishlist-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
-  import { type JoinedGroup } from "#lib/types.ts";
-  import { deleteGroup, generateMatches, leaveGroup, resetMatches } from "./group-actions";
+  import { FormState, type JoinedGroup } from "#lib/types.ts";
+  import {
+    deleteGroup,
+    generateMatches,
+    leaveGroup,
+    resetMatches,
+    type GroupActionResult,
+  } from "./group-actions";
   import MessageIcon from "~icons/tabler/message";
+  import { page } from "$app/state";
   import BookmarkHeartIcon from "~icons/tabler/bookmark-heart";
 
   let { joined }: { joined: JoinedGroup } = $props();
@@ -21,7 +29,24 @@
   let generateMatchesConfirm = <Confirm>$state();
   let resetMatchesConfirm = <Confirm>$state();
 
-  const shareUrl = $derived(window.location.origin + "/g/" + joined.group.code);
+  const shareUrl = $derived(page.url.origin + "/g/" + joined.group.code);
+
+  let formState = $state(FormState.Idle);
+  let statusMessage = $state("");
+
+  async function runAction(action: () => Promise<GroupActionResult | void>) {
+    if (formState === FormState.Pending) return;
+    formState = FormState.Pending;
+    statusMessage = "";
+    try {
+      const result = await action();
+      formState = result?.warning ? FormState.Error : FormState.Success;
+      statusMessage = result?.warning || "Action completed";
+    } catch (error) {
+      formState = FormState.Error;
+      statusMessage = error instanceof Error ? error.message : "Unable to complete this action.";
+    }
+  }
 
   async function share() {
     const data: ShareData = {
@@ -50,7 +75,11 @@
   <div class="flex flex-wrap gap-2">
     {#if joined.isOwner}
       {#if !joined.group.closed}
-        <button class="btn btn-accent" onclick={generateMatchesConfirm.prompt}>
+        <button
+          class="btn btn-accent"
+          onclick={generateMatchesConfirm.prompt}
+          disabled={formState === FormState.Pending}
+        >
           Generate Matches
         </button>
       {/if}
@@ -59,7 +88,9 @@
         Manage Group
         {#snippet body()}
           {#if joined.group.closed}
-            <button onclick={resetMatchesConfirm.prompt}>Reset Matches</button>
+            <button onclick={resetMatchesConfirm.prompt} disabled={formState === FormState.Pending}
+              >Reset Matches</button
+            >
           {/if}
           <button
             onclick={() => {
@@ -81,6 +112,7 @@
     {/if}
   </div>
 </div>
+<FormStatus state={formState}>{statusMessage}</FormStatus>
 
 <Modal bind:this={inviteModal} title="Invite others">
   <label class="input w-full input-xl">
@@ -113,7 +145,7 @@
   destructive
   onaccept={() => {
     if (!joined.isOwner) return;
-    deleteGroup(joined.group.code);
+    runAction(() => deleteGroup(joined.group.code));
   }}
 />
 
@@ -124,7 +156,7 @@
   action="Leave"
   destructive
   onaccept={() => {
-    leaveGroup(joined.group.code, joined.self.id);
+    runAction(() => leaveGroup(joined.group.code, joined.self.id));
   }}
 ></Confirm>
 
@@ -135,7 +167,7 @@
   action="Generate"
   onaccept={async () => {
     if (!joined.isOwner) return;
-    generateMatches(joined.group.code);
+    runAction(() => generateMatches(joined.group.code));
   }}
 ></Confirm>
 
@@ -147,6 +179,6 @@
   destructive
   onaccept={() => {
     if (!joined.isOwner) return;
-    resetMatches(joined.group.code);
+    runAction(() => resetMatches(joined.group.code));
   }}
 ></Confirm>

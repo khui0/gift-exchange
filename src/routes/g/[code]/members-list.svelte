@@ -1,9 +1,10 @@
 <script lang="ts">
+  import FormStatus from "#lib/components/form/form-status.svelte";
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
   import UserCard from "#lib/components/group/user-card.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
-  import type { JoinedGroup } from "#lib/types.ts";
+  import { FormState, type JoinedGroup } from "#lib/types.ts";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
   import { removeUser } from "./group-actions";
   import BookmarkHeartIcon from "~icons/tabler/bookmark-heart";
@@ -18,6 +19,22 @@
   let viewWishlistModal = <ViewWishlistModal>$state();
   let editRestrictionsModal = <EditRestrictionsModal>$state();
   let deleteUserConfirm = <Confirm>$state();
+
+  let formState = $state(FormState.Idle);
+  let statusMessage = $state("");
+
+  async function removeMember(userId: string) {
+    if (formState === FormState.Pending) return;
+    formState = FormState.Pending;
+    statusMessage = "";
+    try {
+      await removeUser(joined.group.code, userId);
+      formState = FormState.Idle;
+    } catch (error) {
+      formState = FormState.Error;
+      statusMessage = error instanceof Error ? error.message : "Unable to remove this member.";
+    }
+  }
 
   let currentUserIdToRemove: { id: string; name: string } | null = $state(null);
 </script>
@@ -46,7 +63,7 @@
               Exclude Recipients
             </button>
             <button
-              disabled={joined.self.id === member.id}
+              disabled={joined.self.id === member.id || formState === FormState.Pending}
               onclick={() => {
                 currentUserIdToRemove = member;
                 deleteUserConfirm.prompt();
@@ -60,6 +77,7 @@
     </UserCard>
   {/each}
 </ul>
+<FormStatus state={formState}>{statusMessage}</FormStatus>
 
 <ViewWishlistModal bind:this={viewWishlistModal} code={joined.group.code} />
 
@@ -81,7 +99,7 @@
   destructive
   onaccept={() => {
     if (currentUserIdToRemove === null) return;
-    removeUser(joined.group.code || "", currentUserIdToRemove.id);
+    removeMember(currentUserIdToRemove.id);
     currentUserIdToRemove = null;
   }}
 />

@@ -1,9 +1,11 @@
 <script lang="ts">
+  import FormStatus from "#lib/components/form/form-status.svelte";
   import EditPostModal from "#lib/components/group/edit-post-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
   import ContextMenu from "#lib/components/ui/context-menu.svelte";
   import ExpandableText from "#lib/components/ui/expandable-text.svelte";
-  import type { JoinedGroup } from "#lib/types.ts";
+  import { FormState, type JoinedGroup } from "#lib/types.ts";
+  import { requestGroupAction } from "./group-actions";
   import { refreshAll } from "$app/navigation";
   import dayjs from "dayjs";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
@@ -22,31 +24,29 @@
 
   let deletePostId: number | null = null;
 
-  async function pinPost(id: number, pinned: boolean) {
-    const response = await fetch(`/api/group/${joined.group.code}/post`, {
-      method: "PATCH",
-      body: JSON.stringify({
-        id,
-        pinned,
-      }),
-    });
+  let formState = $state(FormState.Idle);
+  let statusMessage = $state("");
 
-    if (response.ok) {
-      refreshAll();
+  async function updatePost(method: string, body: { id: number; pinned?: boolean }) {
+    if (formState === FormState.Pending) return;
+    formState = FormState.Pending;
+    statusMessage = "";
+    try {
+      await requestGroupAction(`/api/group/${joined.group.code}/post`, method, body);
+      await refreshAll();
+      formState = FormState.Idle;
+    } catch (error) {
+      formState = FormState.Error;
+      statusMessage = error instanceof Error ? error.message : "Unable to update this post.";
     }
   }
 
-  async function deletePost() {
-    const response = await fetch(`/api/group/${joined.group.code}/post`, {
-      method: "DELETE",
-      body: JSON.stringify({
-        id: deletePostId,
-      }),
-    });
+  async function pinPost(id: number, pinned: boolean) {
+    await updatePost("PATCH", { id, pinned });
+  }
 
-    if (response.ok) {
-      refreshAll();
-    }
+  async function deletePost(id: number) {
+    await updatePost("DELETE", { id });
   }
 </script>
 
@@ -115,6 +115,7 @@
     </li>
   {/each}
 </ul>
+<FormStatus state={formState}>{statusMessage}</FormStatus>
 
 <EditPostModal bind:this={editPostModal} code={joined.group.code} />
 
@@ -126,7 +127,7 @@
   destructive
   onaccept={() => {
     if (deletePostId === null) return;
-    deletePost();
+    deletePost(deletePostId);
     deletePostId = null;
   }}
 />
