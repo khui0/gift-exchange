@@ -14,9 +14,13 @@ function fixture() {
   assert.ok(script);
   assert.ok(resizeHandler);
   const element = { scrollHeight: 480, scrollTop: 0 };
+  const observers: { resize?: () => void; mutation?: () => void; disconnected: number } = {
+    disconnected: 0,
+  };
   const code = ts.transpileModule(
     `${script}
     container = element;
+    export const mount = () => attachText(element);
     export function expand() { expanded = true; }
     export const resize = ${resizeHandler};
     export function getState() { return { expanded, scrollHeight }; }
@@ -36,13 +40,33 @@ function fixture() {
     $effect: () => {},
     $props: () => ({ value: "A long post" }),
     element,
+    window: { getComputedStyle: () => ({ lineHeight: "24px" }) },
+    ResizeObserver: class {
+      constructor(callback: () => void) {
+        observers.resize = callback;
+      }
+      observe() {}
+      disconnect() {
+        observers.disconnected++;
+      }
+    },
+    MutationObserver: class {
+      constructor(callback: () => void) {
+        observers.mutation = callback;
+      }
+      observe() {}
+      disconnect() {
+        observers.disconnected++;
+      }
+    },
   });
   const component = module.exports as {
+    mount: () => () => void;
     expand: () => void;
     resize: () => void;
     getState: () => { expanded: boolean; scrollHeight: number };
   };
-  return { component, element };
+  return { component, element, observers };
 }
 
 test("viewport resizes while reading preserve an expanded post and its scroll position", () => {
@@ -65,4 +89,23 @@ test("measuring a collapsed post updates its height without expanding it", () =>
   component.resize();
   assert.equal(component.getState().expanded, false);
   assert.equal(component.getState().scrollHeight, 720);
+});
+
+test("opening initially hidden text and editing its content remeasure overflow", () => {
+  const { component, element, observers } = fixture();
+  element.scrollHeight = 0;
+  const unmount = component.mount();
+  assert.equal(component.getState().scrollHeight, 0);
+
+  element.scrollHeight = 240;
+  observers.resize?.();
+  assert.equal(component.getState().scrollHeight, 240);
+
+  element.scrollHeight = 480;
+  observers.mutation?.();
+  assert.equal(component.getState().scrollHeight, 480);
+  assert.equal(component.getState().expanded, false);
+
+  unmount();
+  assert.equal(observers.disconnected, 2);
 });

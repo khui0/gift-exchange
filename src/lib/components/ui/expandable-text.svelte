@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-
   let {
     lines = 4,
     value = $bindable(""),
@@ -11,7 +9,7 @@
 
   const HARD_MAX_LINES = 16;
 
-  let container = <HTMLElement>$state();
+  let container: HTMLElement | undefined;
 
   let lineHeight: number = $state(24);
   const maxHeight = $derived(lineHeight * lines);
@@ -20,20 +18,31 @@
   let scrollHeight = $state(0);
   const overflow: boolean = $derived(scrollHeight > maxHeight);
 
-  onMount(() => {
-    const computedLineHeight = window.getComputedStyle(container).lineHeight;
-    lineHeight = parseInt(computedLineHeight.match(/([0-9]+)px/)?.[1] || "24");
+  function attachText(element: HTMLElement) {
+    container = element;
+    const resizeObserver = new ResizeObserver(calculateScrollHeight);
+    const mutationObserver = new MutationObserver(calculateScrollHeight);
+    resizeObserver.observe(element);
+    mutationObserver.observe(element, { childList: true, characterData: true, subtree: true });
     calculateScrollHeight();
-  });
+
+    return () => {
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
+      container = undefined;
+    };
+  }
 
   $effect(() => {
-    if (!expanded) {
+    if (!expanded && container) {
       container.scrollTop = 0;
     }
   });
 
   function calculateScrollHeight() {
     if (container) {
+      const computedLineHeight = window.getComputedStyle(container).lineHeight;
+      lineHeight = parseFloat(computedLineHeight) || 24;
       scrollHeight = container.scrollHeight;
     }
   }
@@ -42,7 +51,7 @@
 <svelte:window onresize={calculateScrollHeight} />
 
 <p
-  bind:this={container}
+  {@attach attachText}
   class={{
     "overflow-hidden whitespace-pre-line": true,
     "overflow-y-auto": expanded,
