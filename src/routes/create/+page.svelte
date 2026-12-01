@@ -12,29 +12,49 @@
   let groupName = $state("");
   let groupDescription = $state("");
   let groupBanner = $state(1);
+  let createdCode: string | undefined;
 
   async function createGroup(e: Event) {
     e.preventDefault();
 
-    const response = await fetch("/api/group", {
-      method: "POST",
-      body: JSON.stringify({
-        name: groupName,
-        description: groupDescription,
-        pattern: groupBanner,
-      }),
-    });
+    if (formState === FormState.Pending) return;
+    formState = FormState.Pending;
+    statusMessage = "";
 
-    if (response.ok) {
-      const group = (await response.json()) as { code: string };
+    try {
+      if (createdCode === undefined) {
+        const response = await fetch("/api/group", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: groupName,
+            description: groupDescription,
+            pattern: groupBanner,
+          }),
+        });
+        const result = await response.json();
 
-      formState = FormState.Success;
+        if (!response.ok) {
+          formState = FormState.Error;
+          statusMessage = result.message || "Unable to create group. Please try again.";
+          return;
+        }
+        const code: unknown = result?.code;
+        if (typeof code !== "string") {
+          throw new Error("Invalid response");
+        }
+        createdCode = code;
+      }
+
       statusMessage = "Created new group";
-
-      goto(resolve("/g/[code]", { code: group.code }));
-    } else {
+      await goto(resolve("/g/[code]", { code: createdCode }));
+      formState = FormState.Success;
+    } catch {
       formState = FormState.Error;
-      statusMessage = (await response.json()).message;
+      statusMessage =
+        createdCode === undefined
+          ? "Unable to create group. Please try again."
+          : "Your group was created, but could not be opened. Try again to open it.";
     }
   }
 </script>
@@ -68,5 +88,7 @@
   {statusMessage}
 </FormStatus>
 <form method="dialog" class="mt-5 flex gap-2">
-  <button class="btn btn-accent" onclick={createGroup}>Create</button>
+  <button class="btn btn-accent" onclick={createGroup} disabled={formState === FormState.Pending}
+    >Create</button
+  >
 </form>
