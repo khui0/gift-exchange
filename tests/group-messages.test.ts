@@ -695,7 +695,7 @@ test("leaving or being removed preserves posts but blocks all post mutations unt
   }
 });
 
-test("deleting an author preserves their posts and loads them without an author name", async (t) => {
+test("deleting an author preserves their posts for group owner moderation", async (t) => {
   const { postRoute, load, event, sqlite } = fixture(t);
   await postRoute.POST(event("recipient", { message: "Keep current group post" }));
   await postRoute.POST(event("recipient", { message: "Keep other group post" }, "other"));
@@ -717,7 +717,38 @@ test("deleting an author preserves their posts and loads them without an author 
     assert.equal(posts[0].message, message);
     assert.equal(posts[0].name, null);
   }
-  await assert.rejects(postRoute.DELETE(event("owner", { id: 1 })), { status: 403 });
+  assert.equal((await postRoute.DELETE(event("owner", { id: 1 }))).status, 200);
+  assert.equal((await load(event("owner"))).joined.posts.length, 0);
+  assert.equal((await load(event("owner", {}, "other"))).joined.posts.length, 1);
+});
+
+test("post deletion allows owners to moderate the group while retaining member and group boundaries", async (t) => {
+  for (const [actor, author, allowed] of [
+    ["owner", "recipient", true],
+    ["owner", "owner", true],
+    ["recipient", "recipient", true],
+    ["bystander", "recipient", false],
+    ["newcomer", "recipient", false],
+  ] as const) {
+    await t.test(`${actor} deleting ${author}'s post`, async (t) => {
+      const { postRoute, load, event } = fixture(t);
+      await postRoute.POST(event(author, { message: "A post to moderate" }));
+      const post = (await load(event("owner"))).joined.posts[0];
+      if (allowed) {
+        assert.equal((await postRoute.DELETE(event(actor, { id: post.id }))).status, 200);
+        assert.equal((await load(event("owner"))).joined.posts.length, 0);
+      } else {
+        await assert.rejects(postRoute.DELETE(event(actor, { id: post.id })), { status: 403 });
+        assert.equal((await load(event("owner"))).joined.posts.length, 1);
+      }
+    });
+  }
+
+  const { postRoute, load, event, sqlite } = fixture(t);
+  await postRoute.POST(event("recipient", { message: "Current group post" }));
+  sqlite.exec("INSERT INTO swap_group_member (group_id, user_id, message) VALUES (2, 'owner', '')");
+  await assert.rejects(postRoute.DELETE(event("owner", { id: 1 }, "other")), { status: 404 });
+  assert.equal((await load(event("owner"))).joined.posts.length, 1);
 });
 
 test("deleting an owner clears ownership while preserving groups, members, and posts", async (t) => {

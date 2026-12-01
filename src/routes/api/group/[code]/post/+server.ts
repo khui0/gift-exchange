@@ -173,7 +173,7 @@ export async function DELETE({ request, locals, params }) {
 
   const group = (
     await db
-      .select({ groupId: swapGroup.id })
+      .select({ groupId: swapGroup.id, ownerId: swapGroup.ownerId })
       .from(swapGroup)
       .innerJoin(swapGroupMember, eq(swapGroup.id, swapGroupMember.groupId))
       .where(and(eq(swapGroup.code, code), eq(swapGroupMember.userId, locals.user.id)))
@@ -199,8 +199,8 @@ export async function DELETE({ request, locals, params }) {
     return error(404, "Unable to find post");
   }
 
-  // Prevent users from deleting other users' posts
-  if (post.userId !== locals.user.id) {
+  // Only the post's author or this group's owner may delete it.
+  if (post.userId !== locals.user.id && group.ownerId !== locals.user.id) {
     return error(403, "Unauthorized");
   }
 
