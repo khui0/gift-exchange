@@ -3,6 +3,7 @@ import { defineEnvVars } from "@sveltejs/kit/env";
 export const variables = defineEnvVars({
   APP_URL: { static: true },
   BETTER_AUTH_SECRET: {},
+  BETTER_AUTH_TRUSTED_ORIGINS: { schema: (value) => value ?? "" },
   DATABASE_URL: {},
   SMTP_HOST: {},
   SMTP_FROM: {},

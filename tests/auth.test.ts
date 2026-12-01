@@ -58,6 +58,8 @@ test(
           switch (name) {
             case "#lib/server/db/index.js":
               return { db };
+            case "$app/env":
+              return { dev: false };
             case "$app/env/private":
               return {
                 APP_URL: "http://localhost:3000",

@@ -56,6 +56,8 @@ function fixture(t: TestContext) {
             return { db };
           case "#lib/server/db/schema.js":
             return schema;
+          case "$app/env":
+            return { dev: false };
           case "$app/env/private":
             return {
               APP_URL: "http://localhost:3000",

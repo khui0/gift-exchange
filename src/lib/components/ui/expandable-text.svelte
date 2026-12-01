@@ -32,11 +32,9 @@
     }
   });
 
-  async function calculateScrollHeight() {
+  function calculateScrollHeight() {
     if (container) {
-      expanded = true;
       scrollHeight = container.scrollHeight;
-      expanded = false;
     }
   }
 </script>

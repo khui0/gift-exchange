@@ -1,7 +1,9 @@
 import { db } from "#lib/server/db/index.js";
+import { dev } from "$app/env";
 import {
   APP_URL,
   BETTER_AUTH_SECRET,
+  BETTER_AUTH_TRUSTED_ORIGINS,
   GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET,
 } from "$app/env/private";
@@ -14,7 +16,19 @@ import { sendVerificationEmailWithCooldown } from "./server/verification";
 import { sveltekitCookies } from "better-auth/svelte-kit";
 
 export const auth = betterAuth({
-  baseURL: APP_URL,
+  baseURL:
+    dev && BETTER_AUTH_TRUSTED_ORIGINS
+      ? {
+          allowedHosts: [
+            new URL(APP_URL).host,
+            ...BETTER_AUTH_TRUSTED_ORIGINS.split(",")
+              .map((origin) => origin.trim())
+              .filter(Boolean)
+              .map((origin) => new URL(origin).host),
+          ],
+          fallback: APP_URL,
+        }
+      : APP_URL,
   secret: BETTER_AUTH_SECRET,
   socialProviders: {
     google: {
