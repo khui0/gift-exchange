@@ -2,6 +2,7 @@ import { db } from "#lib/server/db/index.js";
 import { swapGroup, swapGroupMember } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
+import { memberMessageSchema, removeMemberSchema, readBody } from "#lib/server/group-validation.js";
 
 // Join user to group
 export async function POST({ locals, params }) {
@@ -69,11 +70,7 @@ export async function PATCH({ request, locals, params }) {
     return error(403, "Group is read only");
   }
 
-  const body = await request.json();
-
-  if (body.message.length > 250) {
-    return error(400, "Message cannot exceed 250 characters");
-  }
+  const body = await readBody(request, memberMessageSchema);
 
   let updatedMember: { id: number } | undefined;
 
@@ -118,11 +115,7 @@ export async function DELETE({ request, locals, params }) {
     return error(400, "Group does not exist");
   }
 
-  const body = await request.json();
-
-  if (!body.userId) {
-    return error(400, "No user provided");
-  }
+  const body = await readBody(request, removeMemberSchema);
 
   // Prevent non owner from deleting other users
   if (group.ownerId !== locals.user.id && body.userId !== locals.user.id) {

@@ -10,6 +10,7 @@ import { getTableConfig, PgDialect, type PgTable } from "drizzle-orm/pg-core";
 import ts from "typescript";
 import * as z from "zod";
 import * as schema from "../src/lib/server/db/schema.ts";
+import * as groupValidation from "../src/lib/server/group-validation.ts";
 
 type Member = { id: string; name: string };
 type MessageMember = Member & { message: string };
@@ -177,6 +178,8 @@ function fixture(t: TestContext) {
           return operators;
         case "zod":
           return z;
+        case "#lib/server/group-validation.js":
+          return groupValidation;
         default:
           throw new Error(`Unexpected test import: ${name}`);
       }
@@ -192,6 +195,10 @@ function fixture(t: TestContext) {
   const postRoute = loadModule<{ POST: Handler; PATCH: Handler; DELETE: Handler }>(
     "../src/routes/api/group/[code]/post/+server.ts",
   );
+  const groupRoute = loadModule<{ PATCH: Handler }>("../src/routes/api/group/[code]/+server.ts");
+  const restrictionRoute = loadModule<{ PUT: Handler }>(
+    "../src/routes/api/group/[code]/restriction/+server.ts",
+  );
   const { load } = loadModule<{ load: Load }>("../src/routes/g/[code]/+page.server.ts");
   const event = (userId: string, body: unknown = {}, code = "current"): Event => ({
     locals: { user: { id: userId }, session: {} },
@@ -202,7 +209,17 @@ function fixture(t: TestContext) {
     sqlite
       .prepare("SELECT message FROM swap_group_member WHERE group_id=2 AND user_id='recipient'")
       .get()?.message;
-  return { route, createRoute, postRoute, load, event, otherMessage, sqlite };
+  return {
+    route,
+    createRoute,
+    postRoute,
+    groupRoute,
+    restrictionRoute,
+    load,
+    event,
+    otherMessage,
+    sqlite,
+  };
 }
 
 function assertPrivateMemberList(members: Member[]) {
@@ -228,6 +245,75 @@ test("visitors and nonmembers receive only public invitation details", async (t)
         archived: false,
       },
     );
+  }
+});
+
+test("group creation and editing reject malformed JSON and incorrectly typed fields", async (t) => {
+  const { createRoute, groupRoute, event } = fixture(t);
+  const valid = { name: "Group", description: "Description", pattern: 1 };
+  for (const handler of [createRoute.POST, groupRoute.PATCH]) {
+    for (const body of [
+      null,
+      [],
+      {},
+      { ...valid, name: 42 },
+      { ...valid, name: " " },
+      { ...valid, description: [] },
+      { ...valid, description: "x".repeat(251) },
+      { ...valid, pattern: 1.5 },
+      { ...valid, pattern: "1" },
+      { ...valid, pattern: 7 },
+    ]) {
+      await assert.rejects(handler(event("owner", body)), { status: 400 });
+    }
+    await assert.rejects(
+      handler({
+        ...event("owner"),
+        request: {
+          json: async () => {
+            throw new SyntaxError("Invalid JSON");
+          },
+        },
+      }),
+      { status: 400 },
+    );
+  }
+});
+
+test("member message and removal APIs reject missing and incorrectly typed fields", async (t) => {
+  const { route, event } = fixture(t);
+  for (const body of [
+    null,
+    {},
+    { message: null },
+    { message: 123 },
+    { message: [] },
+    { message: "x".repeat(251) },
+  ]) {
+    await assert.rejects(route.PATCH(event("owner", body)), { status: 400 });
+  }
+  for (const body of [null, {}, { userId: 123 }, { userId: [] }]) {
+    await assert.rejects(route.DELETE(event("owner", body)), { status: 400 });
+  }
+});
+
+test("invalid restriction saves leave the existing restrictions intact", async (t) => {
+  const { restrictionRoute, load, event, sqlite } = fixture(t);
+  sqlite.exec(
+    "INSERT INTO swap_group_restriction (id, group_id, sender_id, recipient_id) VALUES (1, 1, 'owner', 'recipient')",
+  );
+  for (const body of [
+    null,
+    {},
+    { senderId: "owner", restrictions: [123] },
+    { senderId: "owner", restrictions: ["owner->"] },
+    { senderId: "owner", restrictions: ["owner->newcomer"] },
+    { senderId: "newcomer", restrictions: [] },
+  ]) {
+    await assert.rejects(restrictionRoute.PUT(event("owner", body)), { status: 400 });
+    assert.deepEqual(Array.from((await load(event("owner"))).joined.restrictions ?? []), [
+      "owner->recipient",
+    ]);
   }
 });
 

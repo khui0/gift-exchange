@@ -1,7 +1,8 @@
 import { db } from "#lib/server/db/index.js";
-import { swapGroup, swapGroupRestriction } from "#lib/server/db/schema.js";
+import { swapGroup, swapGroupMember, swapGroupRestriction } from "#lib/server/db/schema.js";
 import { error } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
+import { readBody, restrictionsSchema } from "#lib/server/group-validation.js";
 
 export async function PUT({ request, locals, params }) {
   if (!locals.session || !locals.user) {
@@ -28,21 +29,13 @@ export async function PUT({ request, locals, params }) {
       return error(403, "Unauthorized");
     }
 
-    const body = await request.json();
-
     if (group.closed) {
       return error(403, "Matches have already been generated");
     }
 
-    if (!body.restrictions || !Array.isArray(body.restrictions)) {
-      return error(400, "Missing restrictions");
-    }
+    const body = await readBody(request, restrictionsSchema);
 
-    if (!body.senderId) {
-      return error(400, "Missing sender ID");
-    }
-
-    const restrictions = (body.restrictions as string[])
+    const restrictions = body.restrictions
       .filter((item) => {
         return item.split("->")[0] === body.senderId;
       })
@@ -53,6 +46,23 @@ export async function PUT({ request, locals, params }) {
           recipientId: item.split("->")[1],
         };
       });
+
+    const members = new Set(
+      (
+        await tx
+          .select({ userId: swapGroupMember.userId })
+          .from(swapGroupMember)
+          .where(eq(swapGroupMember.groupId, group.groupId))
+      ).map((member) => member.userId),
+    );
+    if (
+      !members.has(body.senderId) ||
+      restrictions.some(
+        (item) => !members.has(item.recipientId) || item.recipientId === body.senderId,
+      )
+    ) {
+      error(400, "Restrictions must refer to current members of this group");
+    }
 
     try {
       await tx
