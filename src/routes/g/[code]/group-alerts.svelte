@@ -19,33 +19,32 @@
     <Alert type="warning">
       <p>This group does not have an owner. The previous owner may have deleted their account</p>
     </Alert>
-  {:else}
-    {#if !joined.group.closed}
-      <Alert type="info">
-        <p>Matches haven't been picked yet! We'll send you an email when you receive your match</p>
-        <p class="mt-1 text-sm text-base-content/50">
-          Add <span class="font-semibold">{EMAIL_SENDER}</span> to your known senders so it doesn't get
-          marked as spam
-        </p>
-      </Alert>
-    {/if}
-    {#if joined.match !== null}
-      <Alert type="info">
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <div>
-            <p>Matches have been picked!</p>
-            <p class="text-sm text-base-content/50">
-              Updated {dayjs(joined.match.updatedAt).fromNow()}
-            </p>
-          </div>
-          <button class="btn btn-accent" onclick={resultsModal.show}>View Results</button>
+  {/if}
+  {#if !joined.group.closed && !joined.archived}
+    <Alert type="info">
+      <p>Matches haven't been picked yet! We'll send you an email when you receive your match</p>
+      <p class="mt-1 text-sm text-base-content/50">
+        Add <span class="font-semibold">{EMAIL_SENDER}</span> to your known senders so it doesn't get
+        marked as spam
+      </p>
+    </Alert>
+  {/if}
+  {#if joined.match !== null}
+    <Alert type="info">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div>
+          <p>Matches have been picked!</p>
+          <p class="text-sm text-base-content/50">
+            Updated {dayjs(joined.match.updatedAt).fromNow()}
+          </p>
         </div>
-      </Alert>
-    {/if}
-    {#if !joined.self.message}
-      <Alert type="info">
-        <p>You haven't set a message for your gifter yet</p>
-      </Alert>
-    {/if}
+        <button class="btn btn-accent" onclick={resultsModal.show}>View Results</button>
+      </div>
+    </Alert>
+  {/if}
+  {#if !joined.self.message && !joined.archived}
+    <Alert type="info">
+      <p>You haven't set a message for your gifter yet</p>
+    </Alert>
   {/if}
 </div>
