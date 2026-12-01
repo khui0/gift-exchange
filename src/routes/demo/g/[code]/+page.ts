@@ -1,7 +1,8 @@
 import { error } from "@sveltejs/kit";
-import { demoGroups } from "#lib/demo/data.ts";
+import type { PageLoadEvent } from "./$types";
 
-export function load({ params }: { params: { code: string } }) {
+export async function load({ params, parent }: Pick<PageLoadEvent, "params" | "parent">) {
+  const { demoGroups } = await parent();
   const joined = demoGroups.find(({ group }) => group.code === params.code);
   if (!joined) error(404, "Group not found");
   return { joined };

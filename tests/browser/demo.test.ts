@@ -1,9 +1,11 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
-import { demoGroups, groups, wishlists } from "#lib/demo/data.ts";
+import { createDemoData } from "#lib/demo/data.ts";
 import DemoGroup from "./demo-group.svelte";
 import GroupsList from "../../src/routes/groups-list.svelte";
+
+const { demoGroups, groups, wishlists } = createDemoData();
 
 beforeEach(() => {
   vi.restoreAllMocks();
