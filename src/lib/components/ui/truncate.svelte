@@ -8,4 +8,8 @@
   } = $props();
 </script>
 
-<span>{value.slice(0, maxLength - 1)}{value.length > maxLength ? "…" : ""}</span>
+<span
+  >{value.length > maxLength ? value.slice(0, maxLength - 1) : value}{value.length > maxLength
+    ? "…"
+    : ""}</span
+>
