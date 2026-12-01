@@ -101,12 +101,14 @@
                   Edit
                 </button>
               {/if}
-              <button
-                onclick={() => {
-                  deletePostId = post.id;
-                  deletePostConfirm.prompt();
-                }}>Delete</button
-              >
+              {#if self}
+                <button
+                  onclick={() => {
+                    deletePostId = post.id;
+                    deletePostConfirm.prompt();
+                  }}>Delete</button
+                >
+              {/if}
             {/snippet}
           </ContextMenu>
         {/if}
