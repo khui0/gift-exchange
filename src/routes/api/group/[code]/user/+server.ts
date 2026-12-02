@@ -67,7 +67,7 @@ export async function PATCH({ request, locals, params }) {
   }
 
   if (group.ownerId === null) {
-    return error(403, "Group is read only");
+    return error(403, "Group is read-only");
   }
 
   const body = await readBody(request, memberMessageSchema);

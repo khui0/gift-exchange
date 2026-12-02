@@ -53,7 +53,7 @@
       </div>
       {@render children()}
       {#if demoRestricted}
-        <p class="text-sm text-base-content/50">Demo is read only</p>
+        <p class="text-sm text-base-content/50">Demo is read-only</p>
       {/if}
       {#if buttons}
         <form method="dialog" class="mt-3 flex gap-2 *:flex-1">

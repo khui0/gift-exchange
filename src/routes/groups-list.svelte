@@ -29,7 +29,7 @@
 {/if}
 {#if groups?.some((g) => g.archived)}
   <h2 class="mt-5">Archived groups</h2>
-  <p class="text-sm text-base-content/50">These groups are read only</p>
+  <p class="text-sm text-base-content/50">These groups are read-only</p>
   <ul class="mt-5 flex flex-col gap-2">
     {#each groups?.filter((g) => g.archived) as group (group.code)}
       <GroupCard {group} {demo} />

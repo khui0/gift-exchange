@@ -53,7 +53,7 @@ export async function POST({ request, locals, params }) {
     }
 
     if (group.ownerId === null) {
-      return error(403, "Group is read only");
+      return error(403, "Group is read-only");
     }
 
     const total = await tx.$count(swapGroupPost, eq(swapGroupPost.groupId, group.groupId));
@@ -109,7 +109,7 @@ export async function PATCH({ request, locals, params }) {
   }
 
   if (group.ownerId === null) {
-    return error(403, "This group is read only");
+    return error(403, "This group is read-only");
   }
 
   if (pinned !== undefined && group.ownerId !== locals.user.id) {
