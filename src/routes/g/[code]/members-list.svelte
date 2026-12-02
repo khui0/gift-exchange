@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import EditRestrictionsModal from "#lib/components/group/edit-restrictions-modal.svelte";
   import UserCard from "#lib/components/group/user-card.svelte";
@@ -9,6 +10,8 @@
   import { removeUser } from "./group-actions";
   import BookmarkHeartIcon from "~icons/tabler/bookmark-heart";
   import ViewWishlistModal from "#lib/components/group/view-wishlist-modal.svelte";
+
+  const demo = getDemo();
 
   let {
     joined,
@@ -24,7 +27,7 @@
   let statusMessage = $state("");
 
   async function removeMember(userId: string) {
-    if (formState === FormState.Pending) return;
+    if (demo || formState === FormState.Pending) return;
     formState = FormState.Pending;
     statusMessage = "";
     try {

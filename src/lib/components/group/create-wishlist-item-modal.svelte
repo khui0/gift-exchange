@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormField from "#lib/components/form/form-field.svelte";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState } from "#lib/types.ts";
   import { refreshAll } from "$app/navigation";
+
+  const demo = getDemo();
 
   let { code }: { code: string } = $props();
 
@@ -18,6 +21,11 @@
   let notesValue = $state("");
 
   export function show() {
+    if (demo) {
+      nameValue = "";
+      urlValue = "";
+      notesValue = "";
+    }
     formState = FormState.Idle;
     modal.show();
     inputElement.focus();
@@ -25,6 +33,7 @@
 
   async function submit(e: Event) {
     e.preventDefault();
+    if (demo) return;
 
     if (nameValue.length > 100) {
       formState = FormState.Error;
@@ -63,7 +72,7 @@
   }
 </script>
 
-<Modal title="Add item" bind:this={modal}>
+<Modal title="Add item" bind:this={modal} demoRestricted={!!demo}>
   <FormField
     title="Name*"
     description="What are you wishing for?"
@@ -94,6 +103,6 @@
     {statusMessage}
   </FormStatus>
   {#snippet buttons()}
-    <button class="btn btn-accent" onclick={submit}>Add</button>
+    <button class="btn btn-accent" onclick={submit} disabled={!!demo}>Add</button>
   {/snippet}
 </Modal>

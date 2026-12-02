@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import Alert from "#lib/components/ui/alert.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { EMAIL_SENDER } from "#lib/meta.ts";
   import type { JoinedGroup } from "#lib/types.ts";
   import dayjs from "dayjs";
+
+  const demo = getDemo();
 
   let {
     joined,
@@ -20,7 +23,7 @@
       <p>This group does not have an owner. The previous owner may have deleted their account</p>
     </Alert>
   {/if}
-  {#if !joined.group.closed && !joined.archived}
+  {#if !demo && !joined.group.closed && !joined.archived}
     <Alert type="info">
       <p>Matches haven't been picked yet! We'll send you an email when you receive your match</p>
       <p class="mt-1 text-sm text-base-content/50">
@@ -42,7 +45,7 @@
       </div>
     </Alert>
   {/if}
-  {#if !joined.self.message && !joined.archived}
+  {#if !demo && !joined.self.message && !joined.archived}
     <Alert type="info">
       <p>You haven't set a message for your gifter yet</p>
     </Alert>

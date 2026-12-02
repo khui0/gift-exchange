@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import WishlistItem from "#lib/components/group/wishlist-item.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState, type Wishlist } from "#lib/types.ts";
+
+  const demo = getDemo();
 
   let {
     code,
@@ -26,6 +29,12 @@
     formState = FormState.Pending;
     statusMessage = "";
     modal.show();
+
+    if (demo) {
+      wishlistValue = demo.wishlists[code]?.[userId] ?? [];
+      formState = FormState.Idle;
+      return;
+    }
 
     const failureMessage = "Unable to load wishlist. Please try again.";
 

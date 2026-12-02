@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState, type JoinedGroup } from "#lib/types.ts";
@@ -7,6 +8,8 @@
   import CreateWishlistItemModal from "./create-wishlist-item-modal.svelte";
   import EditWishlistItemModal from "./edit-wishlist-item-modal.svelte";
   import WishlistItem from "./wishlist-item.svelte";
+
+  const demo = getDemo();
 
   let {
     joined,
@@ -31,6 +34,7 @@
   let deleteItemId: number | null = null;
 
   async function deleteItem() {
+    if (demo) return;
     const response = await fetch(`/api/group/${joined.group.code}/wishlist`, {
       method: "DELETE",
       body: JSON.stringify({

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import EditPostModal from "#lib/components/group/edit-post-modal.svelte";
   import Confirm from "#lib/components/ui/confirm.svelte";
@@ -10,6 +11,8 @@
   import dayjs from "dayjs";
   import DotsVerticalIcon from "~icons/tabler/dots-vertical";
   import PinFilledIcon from "~icons/tabler/pin-filled";
+
+  const demo = getDemo();
 
   let {
     count,
@@ -28,7 +31,7 @@
   let statusMessage = $state("");
 
   async function updatePost(method: string, body: { id: number; pinned?: boolean }) {
-    if (formState === FormState.Pending) return;
+    if (demo || formState === FormState.Pending) return;
     formState = FormState.Pending;
     statusMessage = "";
     try {
@@ -85,6 +88,8 @@
             {#snippet body()}
               {#if joined.isOwner}
                 <button
+                  disabled={!!demo}
+                  title={demo ? "Unavailable in the demo" : undefined}
                   onclick={() => {
                     pinPost(post.id, !post.pinned);
                   }}

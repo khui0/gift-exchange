@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState } from "#lib/types.ts";
   import { refreshAll } from "$app/navigation";
+  import { SvelteSet } from "svelte/reactivity";
+
+  const demo = getDemo();
 
   interface User {
     id: string;
@@ -27,16 +31,23 @@
   let modal = <Modal>$state();
 
   let currentUser: User | null = $state(null);
+  const draftRestrictions = new SvelteSet<string>();
+  const selectedRestrictions = $derived(demo ? draftRestrictions : restrictions);
 
   export function show(user: User) {
     formState = FormState.Idle;
 
+    if (demo) {
+      draftRestrictions.clear();
+      for (const restriction of restrictions) draftRestrictions.add(restriction);
+    }
     currentUser = user;
     modal.show();
   }
 
   async function submit(e: Event) {
     e.preventDefault();
+    if (demo) return;
 
     if (!currentUser) return;
 
@@ -64,7 +75,7 @@
   }
 </script>
 
-<Modal title="Exclude recipients" bind:this={modal}>
+<Modal title="Exclude recipients" bind:this={modal} demoRestricted={!!demo}>
   <p class="text-sm">
     Who is <span class="font-semibold">{currentUser?.name}</span> allowed to receive as a recipient?
   </p>
@@ -75,15 +86,15 @@
           <input
             type="checkbox"
             class="checkbox"
-            checked={!restrictions.has(`${currentUser?.id}->${member.id}`)}
+            checked={!selectedRestrictions.has(`${currentUser?.id}->${member.id}`)}
             disabled={closed}
             onchange={(e) => {
               const key = `${currentUser?.id}->${member.id}`;
               const target = e.target as HTMLInputElement;
               if (target.checked) {
-                restrictions.delete(key);
+                selectedRestrictions.delete(key);
               } else {
-                restrictions.add(key);
+                selectedRestrictions.add(key);
               }
             }}
           />
@@ -102,7 +113,7 @@
   </FormStatus>
   {#snippet buttons()}
     {#if !closed}
-      <button class="btn" onclick={submit}>Save</button>
+      <button class="btn" onclick={submit} disabled={!!demo}>Save</button>
     {:else}
       <button class="btn">Close</button>
     {/if}

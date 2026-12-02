@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { getDemo } from "#lib/demo/context.ts";
   import FormField from "#lib/components/form/form-field.svelte";
   import FormStatus from "#lib/components/form/form-status.svelte";
   import Modal from "#lib/components/ui/modal.svelte";
   import { FormState } from "#lib/types.ts";
   import { refreshAll } from "$app/navigation";
+
+  const demo = getDemo();
 
   let { code }: { code: string } = $props();
 
@@ -16,6 +19,9 @@
   let postValue = $state("");
 
   export function show() {
+    if (demo) {
+      postValue = "";
+    }
     formState = FormState.Idle;
     modal.show();
     inputElement.focus();
@@ -23,6 +29,7 @@
 
   async function submit(e: Event) {
     e.preventDefault();
+    if (demo) return;
 
     if (postValue.length > 500) {
       formState = FormState.Error;
@@ -51,7 +58,7 @@
   }
 </script>
 
-<Modal title="Create post" bind:this={modal}>
+<Modal title="Create post" bind:this={modal} demoRestricted={!!demo}>
   <FormField
     description="Share something with everyone in the group"
     length={postValue.length}
@@ -69,6 +76,6 @@
     {statusMessage}
   </FormStatus>
   {#snippet buttons()}
-    <button class="btn btn-accent" onclick={submit}>Post</button>
+    <button class="btn btn-accent" onclick={submit} disabled={!!demo}>Post</button>
   {/snippet}
 </Modal>

@@ -16,6 +16,7 @@
   <div class="flex items-center gap-2">
     <a class="btn btn-accent" href={resolve("/(auth)/register")}>Get Started</a>
     <a class="btn" href={resolve("/(auth)/login")}>Sign In</a>
+    <a class="btn" href={resolve("/demo")}>Demo</a>
   </div>
 </section>
 <section class="mt-5">
