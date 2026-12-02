@@ -12,7 +12,6 @@ afterEach(() => {
 
 function content(): DemoContent {
   return {
-    updatedAgo: { days: 1 },
     people: { viewer: "Viewer", friend: "Friend" },
     viewer: "viewer",
     groups: [
@@ -20,6 +19,7 @@ function content(): DemoContent {
         code: "sample",
         name: "Sample exchange",
         description: "A gift exchange",
+        updatedAgo: { days: 1 },
         owner: "viewer",
         members: {
           viewer: { wishlist: [{ name: "A book" }] },
@@ -93,7 +93,7 @@ test("supplies dates, empty lists and nullable fields without mutating the edita
 
 test("combines day, hour, minute and second offsets from an explicit visit time", () => {
   const input = content();
-  input.updatedAgo = { hours: 3, minutes: 20, seconds: 15 };
+  input.groups[0].updatedAgo = { hours: 3, minutes: 20, seconds: 15 };
   input.groups[0].createdAgo = { days: 7, hours: 2, minutes: 5, seconds: 10 };
   input.groups[0].recipient = "friend";
   const now = new Date("2040-02-10T12:00:00Z");
@@ -111,10 +111,125 @@ test("combines day, hour, minute and second offsets from an explicit visit time"
 
 test("an empty duration uses the current visit time", () => {
   const input = content();
-  input.updatedAgo = {};
+  input.groups[0].updatedAgo = {};
   const [joined] = buildDemoData(input).demoGroups;
   expect(joined.group.updatedAt).toEqual(new Date("2030-06-01T12:00:00Z"));
   expect(joined.group.createdAt).toEqual(joined.group.updatedAt);
+});
+
+test("sorts members by display name without changing the viewer or editable content", () => {
+  const input = content();
+  input.people = { viewer: "Zoe", friend: "Alice", middle: "Morgan" };
+  input.groups[0].members = {
+    viewer: input.groups[0].members.viewer,
+    middle: {},
+    friend: input.groups[0].members.friend,
+  };
+  const before = structuredClone(input);
+  const [joined] = buildDemoData(input).demoGroups;
+  expect(joined.members.map(({ name }) => name)).toEqual(["Alice", "Morgan", "Zoe"]);
+  expect(joined.self.name).toBe("Zoe");
+  expect(joined.self.id).toBe(joined.group.ownerId);
+  expect(joined.isOwner).toBe(true);
+  expect(input).toEqual(before);
+});
+
+test("sorts pinned posts first and orders both pinned and ordinary posts newest first", () => {
+  const input = content();
+  input.groups[0].posts = [
+    { author: "friend", message: "Old ordinary", createdAgo: { days: 4 } },
+    { author: "viewer", message: "Old pinned", pinned: true, createdAgo: { days: 7 } },
+    { author: "friend", message: "New ordinary", createdAgo: { minutes: 10 } },
+    { author: "viewer", message: "New pinned", pinned: true, createdAgo: { days: 2 } },
+  ];
+  const before = structuredClone(input);
+  const [joined] = buildDemoData(input).demoGroups;
+  expect(joined.posts.map(({ message }) => message)).toEqual([
+    "New pinned",
+    "Old pinned",
+    "New ordinary",
+    "Old ordinary",
+  ]);
+  expect(input).toEqual(before);
+});
+
+test("sorts the group list by latest update regardless of input order or group status", () => {
+  const input = content();
+  const group = input.groups[0];
+  input.groups = [
+    { ...structuredClone(group), code: "old-open", updatedAgo: { days: 8 } },
+    {
+      ...structuredClone(group),
+      code: "new-closed",
+      recipient: "friend",
+      updatedAgo: { hours: 1 },
+    },
+    { ...structuredClone(group), code: "new-open", updatedAgo: { days: 1 } },
+    { ...structuredClone(group), code: "old-closed", recipient: "friend", updatedAgo: { days: 3 } },
+  ];
+  const before = structuredClone(input);
+  const { groups } = buildDemoData(input);
+  expect(groups.map(({ code }) => code)).toEqual([
+    "new-closed",
+    "new-open",
+    "old-closed",
+    "old-open",
+  ]);
+  expect(input).toEqual(before);
+});
+
+test("each post can override its creation time while omitted offsets use the group default", () => {
+  const input = content();
+  input.groups[0].posts = [
+    {
+      author: "friend",
+      message: "Older post",
+      createdAgo: { days: 3, hours: 2, minutes: 5, seconds: 10 },
+    },
+    { author: "viewer", message: "Recent post", createdAgo: { minutes: 45 } },
+    { author: "friend", message: "Default post" },
+    { author: "viewer", message: "Just posted", createdAgo: {} },
+  ];
+  const [joined] = buildDemoData(input).demoGroups;
+  const expectedDates = [
+    { message: "Older post", date: "2030-05-29T09:54:50Z" },
+    { message: "Recent post", date: "2030-06-01T11:15:00Z" },
+    { message: "Default post", date: "2030-05-31T12:00:00Z" },
+    { message: "Just posted", date: "2030-06-01T12:00:00Z" },
+  ];
+  expect(joined.posts).toHaveLength(expectedDates.length);
+  for (const { message, date } of expectedDates) {
+    expect(joined.posts.find((post) => post.message === message)).toMatchObject({
+      createdAt: new Date(date),
+      updatedAt: new Date(date),
+      editedAt: null,
+    });
+  }
+  expect(joined.group.updatedAt).toEqual(new Date("2030-05-31T12:00:00Z"));
+});
+
+test("each group's update offset controls only its own default dates", () => {
+  const input = content();
+  input.groups[0].recipient = "friend";
+  input.groups.push({
+    ...structuredClone(input.groups[0]),
+    code: "another",
+    updatedAgo: { hours: 2 },
+  });
+  const result = buildDemoData(input);
+  const expectedDates = [new Date("2030-05-31T12:00:00Z"), new Date("2030-06-01T10:00:00Z")];
+  for (const [index, updatedAt] of expectedDates.entries()) {
+    const joined = result.demoGroups[index];
+    expect(joined.group).toMatchObject({ createdAt: updatedAt, updatedAt });
+    expect(result.groups.find(({ code }) => code === joined.group.code)?.updatedAt).toEqual(
+      updatedAt,
+    );
+    expect(joined.posts[0]).toMatchObject({ createdAt: updatedAt, updatedAt });
+    expect(joined.match?.updatedAt).toEqual(updatedAt);
+    for (const wishlist of Object.values(result.wishlists[joined.group.code])) {
+      for (const item of wishlist) expect(item.updatedAt).toEqual(updatedAt);
+    }
+  }
 });
 
 test("keeps person identity across groups and generates distinct post and wishlist IDs", () => {

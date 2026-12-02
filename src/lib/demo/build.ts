@@ -8,7 +8,6 @@ export interface DemoDuration {
 }
 
 export interface DemoContent {
-  updatedAgo: DemoDuration;
   people: Record<string, string>;
   viewer: string;
   groups: {
@@ -17,6 +16,7 @@ export interface DemoContent {
     description: string;
     pattern?: number;
     createdAgo?: DemoDuration;
+    updatedAgo: DemoDuration;
     owner: string;
     recipient?: string;
     members: Record<
@@ -26,7 +26,7 @@ export interface DemoContent {
         wishlist?: { name: string; url?: string; notes?: string }[];
       }
     >;
-    posts?: { author: string; message: string; pinned?: boolean }[];
+    posts?: { author: string; message: string; pinned?: boolean; createdAgo?: DemoDuration }[];
     exclusions?: [string, string][];
   }[];
 }
@@ -34,7 +34,6 @@ export interface DemoContent {
 export function buildDemoData(content: DemoContent, now = new Date()) {
   const ago = ({ days = 0, hours = 0, minutes = 0, seconds = 0 }: DemoDuration) =>
     new Date(now.getTime() - (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000);
-  const updatedAt = ago(content.updatedAgo);
   const people = new Map(
     Object.entries(content.people).map(
       ([key, name], index) => [key, { id: `demo-user-${index}`, name }] as const,
@@ -49,6 +48,7 @@ export function buildDemoData(content: DemoContent, now = new Date()) {
       throw new Error(`Duplicate demo group code "${definition.code}".`);
     }
 
+    const updatedAt = ago(definition.updatedAgo);
     const membersByKey = new Map(
       Object.entries(definition.members).map(([key, details]) => {
         const person = people.get(key);
@@ -102,21 +102,31 @@ export function buildDemoData(content: DemoContent, now = new Date()) {
         description: definition.description,
         pattern: definition.pattern ?? 1,
         closed: recipient !== null,
-        createdAt: ago(definition.createdAgo ?? content.updatedAgo),
+        createdAt: ago(definition.createdAgo ?? definition.updatedAgo),
         updatedAt,
       },
       self,
-      members: members.map(({ id, name }) => ({ id, name })),
-      posts: (definition.posts ?? []).map((post) => ({
-        id: ++postId,
-        userId: member(post.author).id,
-        name: member(post.author).name,
-        message: post.message,
-        pinned: post.pinned ?? false,
-        createdAt: updatedAt,
-        updatedAt,
-        editedAt: null,
-      })),
+      members: members
+        .map(({ id, name }) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+      posts: (definition.posts ?? [])
+        .map((post) => {
+          const createdAt = ago(post.createdAgo ?? definition.updatedAgo);
+          return {
+            id: ++postId,
+            userId: member(post.author).id,
+            name: member(post.author).name,
+            message: post.message,
+            pinned: post.pinned ?? false,
+            createdAt,
+            updatedAt: createdAt,
+            editedAt: null,
+          };
+        })
+        .sort(
+          (a, b) =>
+            Number(b.pinned) - Number(a.pinned) || b.createdAt.getTime() - a.createdAt.getTime(),
+        ),
       restrictions: isOwner ? restrictions : null,
       isOwner,
       match: recipient && {
@@ -129,11 +139,13 @@ export function buildDemoData(content: DemoContent, now = new Date()) {
     };
   });
 
-  const groups = demoGroups.map(({ group, archived }) => ({
-    ...group,
-    owner: group.owner?.name ?? null,
-    archived,
-  })) satisfies Group[];
+  const groups = demoGroups
+    .map(({ group, archived }) => ({
+      ...group,
+      owner: group.owner?.name ?? null,
+      archived,
+    }))
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()) satisfies Group[];
 
   return {
     demoViewer: people.get(content.viewer),

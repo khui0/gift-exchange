@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
 import { createDemoData } from "#lib/demo/data.ts";
+import { buildDemoData } from "#lib/demo/build.ts";
 import DemoGroup from "./demo-group.svelte";
 import GroupsList from "../../src/routes/groups-list.svelte";
 
@@ -11,9 +12,27 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-function openOwnerGroup() {
-  const joined = demoGroups.find(({ group, isOwner }) => !group.closed && isOwner);
-  if (!joined) throw new Error("Demo fixtures must include an open group owned by the viewer.");
+function editableGroup() {
+  const {
+    demoGroups: [joined],
+  } = buildDemoData({
+    people: { viewer: "Viewer", friend: "Friend" },
+    viewer: "viewer",
+    groups: [
+      {
+        code: "interaction-test",
+        name: "Test exchange",
+        description: "Test group",
+        updatedAgo: {},
+        owner: "viewer",
+        members: {
+          viewer: { wishlist: [{ name: "A test gift" }] },
+          friend: {},
+        },
+        exclusions: [["viewer", "friend"]],
+      },
+    ],
+  });
   return joined;
 }
 
@@ -28,7 +47,7 @@ test("demo dashboard links both fixture groups to demo routes", async () => {
 
 test("generation opens its real confirmation but cannot submit", async () => {
   const fetch = vi.spyOn(globalThis, "fetch");
-  const screen = await render(DemoGroup, { joined: openOwnerGroup() });
+  const screen = await render(DemoGroup, { joined: editableGroup() });
   await screen.getByRole("button", { name: "Generate Matches", exact: true }).click();
   const dialog = screen.getByRole("dialog");
   await expect
@@ -42,7 +61,7 @@ test("generation opens its real confirmation but cannot submit", async () => {
 
 test("post drafts are editable, cannot submit, and reset when reopened", async () => {
   const fetch = vi.spyOn(globalThis, "fetch");
-  const screen = await render(DemoGroup, { joined: openOwnerGroup() });
+  const screen = await render(DemoGroup, { joined: editableGroup() });
   await screen.getByRole("button", { name: "Create Post", exact: true }).click();
   let dialog = screen.getByRole("dialog");
   await dialog.getByPlaceholder("What's on your mind?").fill("A temporary draft");
@@ -56,7 +75,7 @@ test("post drafts are editable, cannot submit, and reset when reopened", async (
 
 test("own wishlist permits opening add and edit forms without allowing writes", async () => {
   const fetch = vi.spyOn(globalThis, "fetch");
-  const joined = openOwnerGroup();
+  const joined = editableGroup();
   const [item] = joined.self.wishlist;
   expect(item).toBeDefined();
   const screen = await render(DemoGroup, { joined });
@@ -77,6 +96,21 @@ test("own wishlist permits opening add and edit forms without allowing writes", 
   const edit = screen.getByRole("dialog", { name: "Edit item", exact: true });
   await expect.element(edit.getByPlaceholder("Name", { exact: true })).toHaveValue(item.name);
   await expect.element(edit.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("an empty demo wishlist can open the add form without allowing writes", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch");
+  const joined = editableGroup();
+  joined.self.wishlist = [];
+  const screen = await render(DemoGroup, { joined });
+  await screen.getByRole("button", { name: "Wishlist", exact: true }).click();
+  const wishlist = screen.getByRole("dialog", { name: "Your wishlist", exact: true });
+  await expect.element(wishlist.getByRole("listitem")).not.toBeInTheDocument();
+  await wishlist.getByRole("button", { name: "Add Item", exact: true }).click();
+  const add = screen.getByRole("dialog", { name: "Add item", exact: true });
+  await add.getByPlaceholder("Name", { exact: true }).fill("A temporary item");
+  await expect.element(add.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -105,7 +139,7 @@ test("completed group reveals the fixture match and their wishlist without fetch
 
 test("group editing and deletion stop at their final actions", async () => {
   const fetch = vi.spyOn(globalThis, "fetch");
-  const screen = await render(DemoGroup, { joined: openOwnerGroup() });
+  const screen = await render(DemoGroup, { joined: editableGroup() });
   await screen.getByRole("button", { name: "Manage Group", exact: true }).click();
   await screen.getByRole("button", { name: "Edit Details", exact: true }).click();
   const edit = screen.getByRole("dialog", { name: "Edit group", exact: true });
@@ -122,7 +156,7 @@ test("group editing and deletion stop at their final actions", async () => {
 
 test("exclusion drafts reset on reopen without changing the fixture", async () => {
   const fetch = vi.spyOn(globalThis, "fetch");
-  const joined = openOwnerGroup();
+  const joined = editableGroup();
   const recipient = joined.members.find((member) =>
     joined.restrictions?.has(`${joined.self.id}->${member.id}`),
   );

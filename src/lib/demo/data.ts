@@ -1,9 +1,7 @@
 import { buildDemoData, type DemoContent } from "./build.ts";
 
 const content = {
-  updatedAgo: { days: 1 },
   people: {
-    demo: "Demo",
     karina: "Karina",
     giselle: "Giselle",
     winter: "Winter",
@@ -13,19 +11,13 @@ const content = {
   groups: [
     {
       code: "01",
-      name: "Winter with friends",
-      description:
-        "Our annual gift exchange. Keep gifts around $25 and bring them to our December dinner.",
-      pattern: 1,
-      createdAgo: { days: 11 },
-      owner: "demo",
+      name: "Ningning and friends",
+      description: "Let's have dinner next week!",
+      pattern: 4,
+      createdAgo: { days: 5 },
+      updatedAgo: { hours: 2, minutes: 41 },
+      owner: "ningning",
       members: {
-        demo: {
-          message: "I love drawing, cozy evenings, and anything handmade.",
-          wishlist: [
-            { name: "A new sketchbook", notes: "Something with thick paper for watercolors." },
-          ],
-        },
         karina: {
           wishlist: [
             { name: "Coffee beans", notes: "I enjoy trying local roasters. Whole beans, please!" },
@@ -39,14 +31,27 @@ const content = {
       },
       posts: [
         {
-          author: "demo",
-          message:
-            "Welcome! Add a few ideas to your wishlist before we pick matches. Our budget is $25.",
+          author: "ningning",
+          message: "Make sure you add to your wishlist!",
           pinned: true,
+          createdAgo: { days: 1, hours: 2 },
         },
-        { author: "karina", message: "Looking forward to this! I'll bring cookies to dinner." },
+        {
+          author: "karina",
+          message: "Looking forward to this! Hope there's not too much drama",
+          createdAgo: { hours: 5 },
+        },
+        {
+          author: "giselle",
+          message: "Can't wait! I'll bring the lemonade",
+          createdAgo: { minutes: 30 },
+        },
+        {
+          author: "winter",
+          message: "Giselle did you also bring ketchup?",
+          createdAgo: { minutes: 17 },
+        },
       ],
-      exclusions: [["demo", "karina"]],
     },
     {
       code: "02",
@@ -55,15 +60,10 @@ const content = {
         "A little something for your reading companion. Bring your wrapped gift to our next meetup.",
       pattern: 3,
       createdAgo: { days: 21 },
+      updatedAgo: { minutes: 50 },
       owner: "giselle",
       recipient: "karina",
       members: {
-        demo: {
-          message: "I'd love something for my reading corner.",
-          wishlist: [
-            { name: "A reading journal", notes: "A place to keep track of this year's favorites." },
-          ],
-        },
         karina: {
           message: "Tea and a good book make my perfect evening.",
           wishlist: [
@@ -81,8 +81,13 @@ const content = {
           author: "giselle",
           message: "Matches are ready! Keep your recipient a secret until our meetup.",
           pinned: true,
+          createdAgo: { days: 1 },
         },
-        { author: "demo", message: "My wishlist is up. Can't wait to see everyone!" },
+        {
+          author: "ningning",
+          message: "My wishlist is up. Can't wait to see everyone!",
+          createdAgo: { days: 1 },
+        },
       ],
     },
   ],

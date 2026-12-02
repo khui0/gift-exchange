@@ -29,10 +29,15 @@ test("a later visit gets fresh dates without reloading the fixture module", () =
     const first = loadLayout();
     vi.setSystemTime(new Date("2030-06-11T12:00:00Z"));
     const later = loadLayout();
-    expect(later.groups[0].updatedAt.getTime() - first.groups[0].updatedAt.getTime()).toBe(
-      10 * 24 * 60 * 60 * 1000,
-    );
-    expect(later.demoGroups[0].group.updatedAt).toEqual(later.groups[0].updatedAt);
+    for (const group of later.groups) {
+      const previous = first.groups.find(({ code }) => code === group.code);
+      expect(previous).toBeDefined();
+      expect(group.updatedAt.getTime() - previous!.updatedAt.getTime()).toBe(
+        10 * 24 * 60 * 60 * 1000,
+      );
+      const joined = later.demoGroups.find((joined) => joined.group.code === group.code);
+      expect(joined?.group.updatedAt).toEqual(group.updatedAt);
+    }
   } finally {
     vi.useRealTimers();
   }
